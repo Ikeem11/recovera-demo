@@ -1,0 +1,2527 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Recovera Workspace — Production Demo</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        fontFamily: {
+          sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace']
+        }
+      }
+    }
+  };
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  html, body { height: 100%; }
+  body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+  code, pre, .mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  .card-shadow { box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 3px rgb(0 0 0 / 0.06); }
+  .dark .card-shadow { box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 1px 3px rgb(0 0 0 / 0.35); }
+  .fade-in { animation: fadeIn 0.35s ease-out both; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .pulse-dot { animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+  .gauge-ring { transition: stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1), stroke 0.6s ease; }
+  .spin { animation: spin 1.2s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  details[open] summary .chev { transform: rotate(90deg); }
+  summary::-webkit-details-marker { display: none; }
+  summary { list-style: none; }
+  .chev { transition: transform 0.15s ease; }
+  .tab.active { background: white; color: rgb(4 120 87); box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); }
+  .dark .tab.active { background: rgb(39 39 42); color: rgb(94 234 212); }
+  .hl-bad { background: rgb(254 226 226); color: rgb(153 27 27); padding: 1px 3px; border-radius: 3px; }
+  .hl-good { background: rgb(209 250 229); color: rgb(6 95 70); padding: 1px 3px; border-radius: 3px; }
+  .step-dot.done { background: rgb(16 185 129); color: white; }
+  .step-dot.active { background: rgb(16 185 129); color: white; box-shadow: 0 0 0 4px rgb(16 185 129 / 0.15); }
+  .diff-line { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; line-height: 1.55; padding: 2px 8px; border-left: 2px solid transparent; }
+  .diff-line.remove { background: rgb(254 242 242); border-left-color: rgb(239 68 68); color: rgb(127 29 29); }
+  .diff-line.add    { background: rgb(240 253 244); border-left-color: rgb(16 185 129); color: rgb(6 78 59); }
+  .diff-line.ctx    { color: rgb(71 85 105); }
+  .dark .diff-line.remove { background: rgb(69 10 10 / 0.4); color: rgb(252 165 165); }
+  .dark .diff-line.add    { background: rgb(6 78 59 / 0.4); color: rgb(110 231 183); }
+  .dark .diff-line.ctx    { color: rgb(148 163 184); }
+  .sparkline { stroke-linejoin: round; stroke-linecap: round; fill: none; }
+  .burn-bar { transition: height 0.4s ease; }
+  .focus-ring:focus-visible { outline: none; box-shadow: 0 0 0 2px white, 0 0 0 4px rgb(20 184 166); }
+  .dark .focus-ring:focus-visible { box-shadow: 0 0 0 2px rgb(24 24 27), 0 0 0 4px rgb(20 184 166); }
+  .kbd { font-family: 'JetBrains Mono', monospace; font-size: 10px; background: rgb(244 244 245); border: 1px solid rgb(228 228 231); padding: 1px 5px; border-radius: 4px; color: rgb(63 63 70); }
+  .dark .kbd { background: rgb(39 39 42); border-color: rgb(63 63 70); color: rgb(212 212 216); }
+  [role="tooltip"] { pointer-events: none; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 999px; border: 1px solid transparent; }
+  .state-ring { transition: background-color 0.25s ease; }
+  .nav-link.active { background: rgb(240 253 250); color: rgb(15 118 110); }
+  .dark .nav-link.active { background: rgb(17 94 89 / 0.3); color: rgb(94 234 212); }
+  table.dense td, table.dense th { padding: 8px 12px; font-size: 12px; }
+  .hover-row:hover { background: rgb(248 250 252); }
+  .dark .hover-row:hover { background: rgb(39 39 42 / 0.6); }
+  .scroll-fade::-webkit-scrollbar { width: 8px; height: 8px; }
+  .scroll-fade::-webkit-scrollbar-thumb { background: rgb(203 213 225); border-radius: 4px; }
+  .dark .scroll-fade::-webkit-scrollbar-thumb { background: rgb(63 63 70); }
+  .appeal-state-node { transition: all 0.3s ease; }
+</style>
+</head>
+<body class="bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 antialiased h-full overflow-hidden">
+
+<div class="flex h-full">
+
+<!-- ================== SIDEBAR ================== -->
+<aside id="sidebar" class="w-64 shrink-0 bg-white dark:bg-zinc-900 border-r border-slate-200 dark:border-zinc-800 flex flex-col">
+  <div class="h-14 flex items-center gap-2.5 px-4 border-b border-slate-200 dark:border-zinc-800">
+    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-teal-500 to-emerald-600 flex items-center justify-center text-white font-bold text-sm shrink-0">
+      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    </div>
+    <div class="min-w-0">
+      <div class="font-bold text-sm leading-tight truncate">Recovera</div>
+      <div class="text-[10px] text-slate-500 dark:text-zinc-400 leading-tight truncate">Meridian Home Health</div>
+    </div>
+  </div>
+
+  <!-- Tenant + role switcher -->
+  <div class="px-3 py-2 border-b border-slate-200 dark:border-zinc-800">
+    <div class="flex items-center justify-between text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400 mb-1">
+      <span>Role</span>
+      <span id="role-indicator" class="text-emerald-700 dark:text-emerald-400 normal-case">Admin</span>
+    </div>
+    <div class="flex gap-1 text-xs">
+      <button data-role="admin" class="role-btn flex-1 px-2 py-1 rounded font-semibold bg-teal-50 dark:bg-teal-900/30 text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-800 focus-ring">Admin</button>
+      <button data-role="biller" class="role-btn flex-1 px-2 py-1 rounded font-semibold text-slate-600 dark:text-zinc-400 border border-slate-200 dark:border-zinc-700 focus-ring">Biller</button>
+    </div>
+  </div>
+
+  <nav class="flex-1 overflow-y-auto scroll-fade py-2" id="main-nav"></nav>
+
+  <!-- Footer: session + theme -->
+  <div class="border-t border-slate-200 dark:border-zinc-800 p-3 space-y-2">
+    <div class="flex items-center gap-2 text-[11px] text-slate-500 dark:text-zinc-400">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-dot"></span>
+      <span>Session 6h 24m left</span>
+    </div>
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-7 h-7 rounded-full bg-slate-200 dark:bg-zinc-700 flex items-center justify-center text-[11px] font-semibold text-slate-700 dark:text-zinc-200 shrink-0">LT</div>
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold truncate">Lisa Trang</div>
+          <div class="text-[10px] text-slate-500 dark:text-zinc-400 truncate">lisa@meridianhh.com</div>
+        </div>
+      </div>
+      <button id="theme-toggle" class="p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 focus-ring" aria-label="Toggle theme">
+        <svg id="theme-sun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+        <svg id="theme-moon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      </button>
+    </div>
+  </div>
+</aside>
+
+<!-- ================== MAIN ================== -->
+<div class="flex-1 flex flex-col overflow-hidden">
+  <!-- TOP BAR -->
+  <header class="h-14 shrink-0 bg-white dark:bg-zinc-900 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between px-6 gap-4">
+    <div class="flex items-center gap-3 min-w-0">
+      <h1 id="page-title" class="font-semibold text-sm truncate">Scrubber</h1>
+      <nav id="breadcrumbs" class="hidden md:flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400">
+        <span>Workspace</span>
+        <span class="text-slate-300 dark:text-zinc-600">/</span>
+        <span class="text-slate-700 dark:text-zinc-200">Scrubber</span>
+      </nav>
+    </div>
+    <div class="flex items-center gap-2">
+      <button id="cmdk-btn" class="hidden md:flex items-center gap-2 text-[11px] text-slate-500 dark:text-zinc-400 bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 rounded-md px-3 py-1.5 focus-ring">
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+        <span>Search or jump to…</span>
+        <span class="kbd ml-2">Cmd K</span>
+      </button>
+      <div class="hidden md:flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-zinc-400 bg-slate-100 dark:bg-zinc-800 rounded-full px-3 py-1">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-dot"></span>
+        Waystar · Axxess · NPPES connected
+      </div>
+    </div>
+  </header>
+
+  <main id="main-scroll" class="flex-1 overflow-y-auto scroll-fade">
+    <!-- surfaces injected here -->
+    <div id="surfaces"></div>
+  </main>
+</div>
+</div>
+
+<!-- ================== COMMAND PALETTE ================== -->
+<div id="cmdk-overlay" class="fixed inset-0 z-50 hidden items-start justify-center bg-black/40 backdrop-blur-sm pt-32" role="dialog" aria-label="Command palette">
+  <div class="w-full max-w-lg bg-white dark:bg-zinc-900 rounded-xl shadow-2xl border border-slate-200 dark:border-zinc-800 overflow-hidden">
+    <div class="border-b border-slate-200 dark:border-zinc-800 px-4 py-3 flex items-center gap-2">
+      <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+      <input id="cmdk-input" class="flex-1 bg-transparent outline-none text-sm" placeholder="Search surfaces, claims, appeals…" />
+      <kbd class="kbd">ESC</kbd>
+    </div>
+    <div id="cmdk-results" class="max-h-80 overflow-y-auto scroll-fade p-2 text-sm"></div>
+  </div>
+</div>
+
+<!-- ================== TOAST ================== -->
+<div id="toast" class="fixed bottom-6 right-6 z-40 bg-slate-900 dark:bg-zinc-800 text-white rounded-xl shadow-2xl px-5 py-4 flex items-center gap-3 translate-y-24 opacity-0 transition-all duration-300 border border-slate-800 dark:border-zinc-700">
+  <div class="w-8 h-8 rounded-full bg-emerald-500 flex items-center justify-center shrink-0">
+    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+  </div>
+  <div>
+    <div id="toast-title" class="font-semibold text-sm">All fixes applied</div>
+    <div id="toast-body" class="text-[11px] text-slate-300 dark:text-zinc-400">Denial risk 87 → 8 · ready to submit</div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  surface: 'scrubber',
+  role: 'admin',
+  theme: 'light',
+  payer: 'ngs',
+  cmdkOpen: false,
+  scrubber: {
+    analyzed: false,
+    risk: 0,
+    phase: 'empty'
+  },
+  claimsFilter: { status: 'all', payer: 'all', age: 'all' },
+  claimsView: 'table',
+  claimsSelected: new Set(),
+  batchCursor: 0,
+  batchApproved: new Set(),
+  batchSkipped: new Set(),
+  settingsTab: 'flags',
+  integrationDrawerId: null,
+  integrationTab: 'overview',
+  ruleDrawerId: null,
+  ruleTab: 'spec',
+  appealDrawerId: null,
+  resubmitDrawerId: null
+};
+
+/* ============================================================
+   NAV CONFIG (mirrors src/lib/workspace/nav-config.ts)
+   ============================================================ */
+const NAV = [
+  { id: 'scrubber',       label: 'Scrubber',       shortcut: 'g s', icon: 'scan',    admin: false, prd: 'PM-1/2 — Pre-submission Scrubber' },
+  { id: 'claims',         label: 'Claims',         shortcut: 'g c', icon: 'list',    admin: false, prd: 'PM-4 — Claim List & Pipeline' },
+  { id: 'batch',          label: 'Batch',          shortcut: 'g b', icon: 'stack',   admin: false, prd: 'PM-5 — Batch Correction' },
+  { id: 'dashboard',      label: 'Dashboard',      shortcut: 'g d', icon: 'chart',   admin: false, prd: 'PM-6 — Operational KPIs' },
+  { id: 'resubmissions',  label: 'Resubmissions',  shortcut: 'g r', icon: 'upload',  admin: false, prd: 'PM-7 — Resubmissions Workflow' },
+  { id: 'appeals',        label: 'Appeals',        shortcut: 'g a', icon: 'gavel',   admin: false, prd: 'PM-8 — Appeals Lifecycle' },
+  { id: 'rules',          label: 'Rule Library',   shortcut: 'g l', icon: 'book',    admin: false, prd: 'PM-9 — Scrubber Rule Library' },
+  { id: 'integrations',   label: 'Integrations',   shortcut: 'g i', icon: 'plug',    admin: true,  prd: 'PM-10a — Clearinghouse Integrations' },
+  { id: 'settings',       label: 'Settings',       shortcut: 'g ,', icon: 'gear',    admin: true,  prd: 'PM-10b — Workspace Settings' }
+];
+
+const ICONS = {
+  scan:   '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 12h10"/></svg>',
+  list:   '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>',
+  stack:  '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+  chart:  '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></svg>',
+  upload: '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+  gavel:  '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="m14 13-7.5 7.5a2.12 2.12 0 0 1-3-3L11 10"/><path d="m16 16 6-6"/><path d="m8 8 6-6"/><path d="m9 7 8 8"/><path d="m21 11-8-8"/></svg>',
+  book:   '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+  plug:   '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6"/><path d="M6 10a2 2 0 0 0-2 2v2a6 6 0 0 0 12 0v-2a2 2 0 0 0-2-2H6z"/><path d="M12 18v4"/></svg>',
+  gear:   '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
+};
+
+function renderNav() {
+  const nav = document.getElementById('main-nav');
+  let html = '<div class="px-3 py-2 text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400">Operate</div>';
+  const operate = NAV.filter(n => !n.admin);
+  const admin = NAV.filter(n => n.admin);
+  operate.forEach(n => {
+    const active = state.surface === n.id;
+    html += `<a href="#${n.id}" data-nav="${n.id}" class="nav-link ${active ? 'active' : 'text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800/60'} flex items-center gap-2.5 px-3 py-1.5 mx-1 rounded-md text-sm font-medium focus-ring" aria-current="${active ? 'page' : 'false'}">
+      <span class="text-slate-500 dark:text-zinc-400 ${active ? '!text-teal-700 dark:!text-teal-300' : ''}">${ICONS[n.icon]}</span>
+      <span class="flex-1">${n.label}</span>
+      <span class="kbd">${n.shortcut}</span>
+    </a>`;
+  });
+  if (state.role === 'admin') {
+    html += '<div class="px-3 py-2 mt-2 text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400">Admin</div>';
+    admin.forEach(n => {
+      const active = state.surface === n.id;
+      html += `<a href="#${n.id}" data-nav="${n.id}" class="nav-link ${active ? 'active' : 'text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-800/60'} flex items-center gap-2.5 px-3 py-1.5 mx-1 rounded-md text-sm font-medium focus-ring" aria-current="${active ? 'page' : 'false'}">
+        <span class="text-slate-500 dark:text-zinc-400 ${active ? '!text-teal-700 dark:!text-teal-300' : ''}">${ICONS[n.icon]}</span>
+        <span class="flex-1">${n.label}</span>
+        <span class="kbd">${n.shortcut}</span>
+      </a>`;
+    });
+  }
+  nav.innerHTML = html;
+  nav.querySelectorAll('[data-nav]').forEach(el => {
+    el.addEventListener('click', e => { e.preventDefault(); go(el.dataset.nav); });
+  });
+}
+
+function go(id) {
+  if (state.role === 'biller' && NAV.find(n => n.id === id)?.admin) return;
+  state.surface = id;
+  render();
+}
+
+/* ============================================================
+   MOCK DATA
+   ============================================================ */
+const PAYERS = {
+  ngs:      { id: 'ngs',      label: 'NGS Medicare',     region: 'J-6 / J-K', type: 'medicare_mac' },
+  noridian: { id: 'noridian', label: 'Noridian',         region: 'J-E (CA)',  type: 'medicare_mac' },
+  medical:  { id: 'medical',  label: 'Medi-Cal FFS',     region: 'DHCS',      type: 'medicaid_state' },
+  anthem:   { id: 'anthem',   label: 'Anthem MCO',       region: 'Medi-Cal',  type: 'commercial' }
+};
+
+const RULEPACKS = {
+  ngs: {
+    label: 'NGS Medicare',
+    rules: [
+      { name: 'NGS LCD L33818 — Home Health',                       ver: 'v2026-03', age: '12d ago',  fresh: true  },
+      { name: 'CMS CR11272 — HIPPS / PDGM coding',                  ver: 'v2026-01', age: '3mo ago', fresh: false },
+      { name: 'NGS Edit Bulletin 26-04 — eligibility + COB edits',  ver: 'v2026-04', age: '5d ago',  fresh: true  },
+      { name: 'IOM Pub 100-04 Ch. 10 — HH claims processing',       ver: 'v2026-02', age: '2mo ago', fresh: false }
+    ]
+  },
+  noridian: {
+    label: 'Noridian Medicare (J-E)',
+    rules: [
+      { name: 'Noridian LCD L34560 — Home Health (California)',     ver: 'v2026-02', age: '6w ago',  fresh: false },
+      { name: 'Noridian Bulletin NJE-26-003 — MSP questionnaire',   ver: 'v2026-03', age: '4w ago',  fresh: true  },
+      { name: 'CMS CR11272 — HIPPS / PDGM coding',                  ver: 'v2026-01', age: '3mo ago', fresh: false },
+      { name: 'IOM Pub 100-04 Ch. 10 — HH claims processing',       ver: 'v2026-02', age: '2mo ago', fresh: false }
+    ]
+  },
+  medical: {
+    label: 'Medi-Cal FFS (DHCS)',
+    rules: [
+      { name: 'Medi-Cal Provider Manual — Home Health §30-1',       ver: 'v2026-02', age: '7w ago',  fresh: false },
+      { name: 'DHCS APL 26-004 — county FIPS format',               ver: 'v2026-04', age: '12d ago', fresh: true  },
+      { name: 'Medi-Cal TAR (Form 50-1) companion guide',           ver: 'v2025-11', age: '5mo ago', fresh: false },
+      { name: 'DHCS EDI companion guide — 837I',                    ver: 'v2026-01', age: '3mo ago', fresh: false }
+    ]
+  },
+  anthem: {
+    label: 'Anthem Medi-Cal MCO',
+    rules: [
+      { name: 'Anthem Medi-Cal Provider Manual (CA)',               ver: 'v2026-Q1', age: '9w ago',  fresh: false },
+      { name: 'Anthem Provider Bulletin 26-Q2 — HH prior auth',     ver: 'v2026-04', age: '9d ago',  fresh: true  },
+      { name: 'DHCS APL 26-004 (inherited) — county FIPS format',   ver: 'v2026-04', age: '12d ago', fresh: true  },
+      { name: 'Anthem EDI 837I companion guide',                    ver: 'v2026-01', age: '3mo ago', fresh: false }
+    ]
+  }
+};
+
+const SAMPLE_CLAIM_837 = 'ISA*00*          *00*          *ZZ*MERIDIANHH     *ZZ*NGSMEDICARE    *260415*0914*^*00501*000000418*0*P*:~\n' +
+'GS*HC*MERIDIANHH*NGSMEDICARE*20260415*0914*418*X*005010X223A2~\n' +
+'ST*837*0001*005010X223A2~\n' +
+'BHT*0019*00*HH-2026-00418*20260415*0914*CH~\n' +
+'NM1*41*2*MERIDIAN HOME HEALTH*****46*1982673421~\n' +
+'PER*IC*BILLING DEPT*TE*9165551212~\n' +
+'NM1*40*2*NATIONAL GOVT SVCS*****46*NGSMEDICARE~\n' +
+'HL*1**20*1~\n' +
+'NM1*85*2*MERIDIAN HOME HEALTH*****XX*1982673421~\n' +
+'N3*1200 J STREET~\n' +
+'N4*SACRAMENTO*CA*95814~\n' +
+'REF*EI*863451112~\n' +
+'HL*2*1*22*0~\n' +
+'SBR*P*18*******MB~\n' +
+'NM1*IL*1*CHEN*MARGARET****MI*' + ['', '', '', '', '', '', '21A'].join('') + '~\n' +
+'N3*4412 LAUREL WAY~\n' +
+'N4*SACRAMENTO*CA*95821~\n' +
+'DMG*D8*19480304*F~\n' +
+'NM1*PR*2*MEDICARE*****PI*NGSMEDICARE~\n' +
+'CLM*HH-2026-00418*2175.40***32>>1*Y*A*Y*Y~\n' +
+'DTP*434*RD8*20260401-20260430~\n' +
+'HI*BK>1AA11*BF>S72.142A*BF>I10~\n' +
+'HI*BH>S72.142A*BH>I10*BH>E119~\n' +
+'NM1*71*1*PATEL*RAJESH****XX*1275389012~\n' +
+'SV2*0420*HC>G0154*AA*300.00*UN*7~\n' +
+'SV2*0421*HC>G0156*AA*212.00*UN*4~\n' +
+'SE*34*0001~\n' +
+'GE*1*418~\n' +
+'IEA*1*000000418~';
+
+/* --- Claims (PM-4) --- */
+const CLAIMS = [
+  { id: 'CLM-2026-04-00142', patient: 'M. Chen',      dob: '1948-03-04', payer: 'noridian', billed: 182000, carc: 'CO-97',  state: 'in_review',     age: 12, assignee: 'Lisa T.',  pipelineFrom: '2026-04-08' },
+  { id: 'CLM-2026-04-00148', patient: 'R. Ikemoto',   dob: '1952-11-20', payer: 'ngs',      billed: 184710, carc: 'CO-4',   state: 'new_denial',    age: 4,  assignee: null,       pipelineFrom: '2026-04-16' },
+  { id: 'CLM-2026-04-00151', patient: 'L. Ramos',     dob: '1961-06-09', payer: 'medical',  billed: 284200, carc: 'CO-16',  state: 'new_denial',    age: 2,  assignee: null,       pipelineFrom: '2026-04-18' },
+  { id: 'CLM-2026-04-00133', patient: 'J. Okafor',    dob: '1949-02-14', payer: 'ngs',      billed: 218540, carc: 'CO-97',  state: 'corrected',     age: 7,  assignee: 'Lisa T.',  pipelineFrom: '2026-04-13' },
+  { id: 'CLM-2026-04-00121', patient: 'S. Patel',     dob: '1955-09-30', payer: 'anthem',   billed: 162300, carc: 'CO-109', state: 'resubmitted',   age: 18, assignee: 'Marco R.', pipelineFrom: '2026-04-02' },
+  { id: 'CLM-2026-04-00117', patient: 'G. Martinez',  dob: '1946-07-22', payer: 'noridian', billed: 312440, carc: 'CO-50',  state: 'final_denial',  age: 22, assignee: 'Marco R.', pipelineFrom: '2026-03-29' },
+  { id: 'CLM-2026-04-00109', patient: 'D. Nguyen',    dob: '1950-01-18', payer: 'ngs',      billed: 198700, carc: 'CO-5',   state: 'paid',          age: 28, assignee: 'Lisa T.',  pipelineFrom: '2026-03-23' },
+  { id: 'CLM-2026-04-00098', patient: 'H. Williams',  dob: '1943-05-11', payer: 'medical',  billed: 142800, carc: 'CO-151', state: 'resubmitted',   age: 14, assignee: 'Priya K.', pipelineFrom: '2026-04-06' },
+  { id: 'CLM-2026-04-00089', patient: 'E. Thompson',  dob: '1957-12-03', payer: 'ngs',      billed: 236100, carc: 'CO-97',  state: 'in_review',     age: 9,  assignee: 'Priya K.', pipelineFrom: '2026-04-11' },
+  { id: 'CLM-2026-04-00072', patient: 'V. Santos',    dob: '1951-08-27', payer: 'anthem',   billed: 167400, carc: 'CO-16',  state: 'terminal_denied', age: 45, assignee: 'Marco R.', pipelineFrom: '2026-03-06' }
+];
+
+const STATE_LABELS = {
+  new_denial:      { label: 'New Denial',      tone: 'red' },
+  in_review:       { label: 'In Review',       tone: 'amber' },
+  corrected:       { label: 'Corrected',       tone: 'indigo' },
+  resubmitted:     { label: 'Resubmitted',     tone: 'sky' },
+  paid:            { label: 'Paid',            tone: 'emerald' },
+  final_denial:    { label: 'Final Denial',    tone: 'slate' },
+  terminal_denied: { label: 'Terminal Denied', tone: 'zinc' }
+};
+
+const TONE_CLASSES = {
+  red:     'bg-red-50 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-200 dark:border-red-800',
+  amber:   'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-200 dark:border-amber-800',
+  indigo:  'bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-200 dark:border-indigo-800',
+  sky:     'bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-900/30 dark:text-sky-200 dark:border-sky-800',
+  emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-200 dark:border-emerald-800',
+  slate:   'bg-slate-100 text-slate-700 border-slate-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-700',
+  zinc:    'bg-zinc-100 text-zinc-700 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700',
+  teal:    'bg-teal-50 text-teal-700 border-teal-200 dark:bg-teal-900/30 dark:text-teal-200 dark:border-teal-800'
+};
+
+/* --- Rules (PM-9) --- */
+const RULES = [
+  { id: 'co-4',   carc: 'CO-4',   name: 'Modifier inconsistent with procedure',   version: '1.3.2', status: 'active',   fires7d: 42,  impact7d: 312400,  fixtures: 4, lastMod: '2026-03-28', author: 'architect-agent', desc: 'Detects modifier/CPT combinations that the payer will reject (e.g. modifier -59 on E/M codes, missing modifier -RT/-LT on paired procedures). Suggests NCCI-compliant modifier swap.' },
+  { id: 'co-5',   carc: 'CO-5',   name: 'Procedure code inconsistent with POS',   version: '1.2.0', status: 'active',   fires7d: 28,  impact7d: 178200,  fixtures: 3, lastMod: '2026-03-14', author: 'architect-agent', desc: 'Detects place-of-service (POS) codes incompatible with the billed CPT. Cross-references `pos-cpt.ts` lookup table. Suggests POS correction + downstream CPT alternatives.' },
+  { id: 'co-16',  carc: 'CO-16',  name: 'Missing or invalid information',          version: '1.4.1', status: 'active',   fires7d: 61,  impact7d: 421800,  fixtures: 5, lastMod: '2026-04-02', author: 'architect-agent', desc: 'Detects missing required fields (NDC for J-codes, tooth number for dental, referring NPI for consults). Drives auto-fill from NPPES/271/Axxess when available.' },
+  { id: 'co-97',  carc: 'CO-97',  name: 'Payment adjusted — included in another service', version: '2.1.0', status: 'active',   fires7d: 147, impact7d: 318200, fixtures: 8, lastMod: '2026-04-11', author: 'architect-agent', desc: 'Detects NCCI bundling edits. Suggests -59/-XE/-XP/-XS/-XU modifier based on CCI column-2 logic. Dominant CARC in pilot corpus (34% of all denials).' },
+  { id: 'co-109', carc: 'CO-109', name: 'Not covered — payer wrong for service',  version: '1.1.0', status: 'active',   fires7d: 19,  impact7d:  93400,  fixtures: 3, lastMod: '2026-02-19', author: 'architect-agent', desc: 'Detects (payer, CPT) combinations where coverage is routed to a different entity (DME MAC, Part D, MCO). Suggests payer rerouting.' },
+  { id: 'co-151', carc: 'CO-151', name: 'Payment adjusted — not supported by clinical info', version: '1.0.4', status: 'disabled', fires7d: 0, impact7d: 0, fixtures: 2, lastMod: '2026-01-30', author: 'architect-agent', desc: 'Detects medical-necessity denials that require additional documentation. Less deterministic — disabled by default; admin can opt in per tenant.' }
+];
+
+/* --- Integrations (PM-10a, PM-11a/b) --- */
+const INTEGRATIONS = [
+  { id: 'int-1', domain: 'clearinghouse', adapter: 'waystar.v1',          label: 'Waystar',           capability: 'ready',         status: 'healthy',  lastProbe: '2m ago',  pinnedDefault: true,  secretsCount: 3, payers: ['NGS', 'Noridian'], mode: 'live', version: 'v1.0.4' },
+  { id: 'int-2', domain: 'clearinghouse', adapter: 'changehealthcare.v1', label: 'Change Healthcare', capability: 'ready',         status: 'healthy',  lastProbe: '5m ago',  pinnedDefault: false, secretsCount: 2, payers: ['Medi-Cal', 'Anthem'], mode: 'live', version: 'v1.0.2' },
+  { id: 'int-3', domain: 'clearinghouse', adapter: 'availity.v1',         label: 'Availity',          capability: 'vendor_gated',  status: 'degraded', lastProbe: '18m ago', pinnedDefault: false, secretsCount: 2, payers: ['BCBS'], mode: 'cassette', version: 'v1.0.0' },
+  { id: 'int-4', domain: 'clearinghouse', adapter: 'stub.v1',             label: 'Stub (synthetic)',  capability: 'placeholder',   status: 'healthy',  lastProbe: '—',       pinnedDefault: false, secretsCount: 0, payers: ['*'],    mode: 'cassette', version: 'v1.0.0' },
+  { id: 'int-5', domain: 'appeal_channel',adapter: 'lob.v1',              label: 'Lob (certified mail)', capability: 'ready',      status: 'healthy',  lastProbe: '4m ago',  pinnedDefault: true,  secretsCount: 2, payers: ['*'],    mode: 'cassette', version: 'v1.0.1' },
+  { id: 'int-6', domain: 'appeal_channel',adapter: 'telnyx.v1',           label: 'Telnyx (fax)',      capability: 'ready',         status: 'healthy',  lastProbe: '9m ago',  pinnedDefault: false, secretsCount: 2, payers: ['*'],    mode: 'cassette', version: 'v1.0.1' },
+  { id: 'int-7', domain: 'appeal_channel',adapter: 'payer-portal.v1',     label: 'Payer Portal',      capability: 'placeholder',   status: 'not_configured', lastProbe: '—', pinnedDefault: false, secretsCount: 0, payers: ['Anthem'], mode: 'cassette', version: 'v0.9.0' },
+  { id: 'int-8', domain: 'appeal_channel',adapter: 'manual-log.v1',       label: 'Manual Log',        capability: 'ready',         status: 'healthy',  lastProbe: '—',       pinnedDefault: false, secretsCount: 0, payers: ['*'],    mode: 'manual',   version: 'v1.0.3' }
+];
+
+const CAPABILITY_BADGE = {
+  ready:        { label: 'Ready',          tone: 'emerald' },
+  vendor_gated: { label: 'Vendor-gated',   tone: 'amber' },
+  placeholder:  { label: 'Placeholder',    tone: 'slate' }
+};
+
+const HEALTH_BADGE = {
+  healthy:          { label: 'Healthy',     tone: 'emerald' },
+  degraded:         { label: 'Degraded',    tone: 'amber' },
+  down:             { label: 'Down',        tone: 'red' },
+  not_configured:   { label: 'Not configured', tone: 'slate' }
+};
+
+/* --- Users (PM-10b) --- */
+const USERS = [
+  { id: 'u1', name: 'Lisa Trang',        email: 'lisa@meridianhh.com',   role: 'admin',  lastSeen: '2m ago',  mfa: true,  pendingInvite: false },
+  { id: 'u2', name: 'Marco Rivera',      email: 'marco@meridianhh.com',  role: 'biller', lastSeen: '14m ago', mfa: true,  pendingInvite: false },
+  { id: 'u3', name: 'Priya Kapoor',      email: 'priya@meridianhh.com',  role: 'biller', lastSeen: '1h ago',  mfa: true,  pendingInvite: false },
+  { id: 'u4', name: 'Devon Mitchell',    email: 'devon@meridianhh.com',  role: 'viewer', lastSeen: '3d ago',  mfa: false, pendingInvite: false },
+  { id: 'u5', name: 'alice@client.com',  email: 'alice@client.com',      role: 'biller', lastSeen: '—',       mfa: false, pendingInvite: true }
+];
+
+/* --- Audit log (PM-10b) --- */
+const AUDIT_LOG = [
+  { ts: '2026-04-20 08:14:22', user: 'Lisa Trang',    action: 'settings.flag.updated',        details: 'FEATURE_APPEALS enabled for tenant', severity: 'info' },
+  { ts: '2026-04-20 08:11:04', user: 'Lisa Trang',    action: 'settings.user.invited',        details: 'Invited alice@client.com as biller', severity: 'info' },
+  { ts: '2026-04-20 07:58:17', user: 'Marco Rivera',  action: 'batch.correction_applied',     details: 'Session 7f3a · 12 claims approved', severity: 'info' },
+  { ts: '2026-04-20 07:45:03', user: 'Marco Rivera',  action: 'appeal.submitted',             details: 'CLM-...00117 L1 redetermination', severity: 'info' },
+  { ts: '2026-04-20 07:22:51', user: 'Lisa Trang',    action: 'integration.secret.rotated',   details: 'waystar.v1 · api_key rotated',    severity: 'warn' },
+  { ts: '2026-04-20 06:48:40', user: 'Priya Kapoor',  action: 'claim.viewed',                 details: 'CLM-...00089 · PHI revealed',      severity: 'info' },
+  { ts: '2026-04-19 22:14:08', user: 'system',        action: 'resubmission.poll',            details: '47 rows polled · 3 rejected',      severity: 'info' },
+  { ts: '2026-04-19 17:03:56', user: 'Lisa Trang',    action: 'rule.override.updated',        details: 'CO-151 disabled for tenant',       severity: 'info' },
+  { ts: '2026-04-19 16:41:12', user: 'Marco Rivera',  action: 'claim.bulk.state_changed',     details: '12 claims → in_review',            severity: 'info' },
+  { ts: '2026-04-19 14:22:33', user: 'Lisa Trang',    action: 'settings.branding.updated',    details: 'Primary color #0d9488 → #0f766e',  severity: 'info' },
+  { ts: '2026-04-19 11:08:27', user: 'Lisa Trang',    action: 'export.csv',                   details: 'dashboard:metrics · 30d range',    severity: 'info' },
+  { ts: '2026-04-19 09:44:19', user: 'system',        action: 'integration.health.probe',     details: 'availity.v1 degraded',             severity: 'warn' },
+  { ts: '2026-04-19 08:55:01', user: 'Priya Kapoor',  action: 'appeal.escalated',             details: 'CLM-...00072 → L2 Reconsideration', severity: 'info' },
+  { ts: '2026-04-18 17:14:38', user: 'Lisa Trang',    action: 'login',                        details: 'MFA verified',                     severity: 'info' },
+  { ts: '2026-04-18 16:30:22', user: 'Lisa Trang',    action: 'settings.flag.updated',        details: 'FEATURE_INTEGRATIONS enabled',     severity: 'info' },
+  { ts: '2026-04-18 15:44:09', user: 'system',        action: 'resubmission.submitted',       details: '23 claims via waystar.v1',         severity: 'info' },
+  { ts: '2026-04-18 14:21:17', user: 'Marco Rivera',  action: 'claim.viewed',                 details: 'CLM-...00121 · PHI revealed',      severity: 'info' },
+  { ts: '2026-04-18 11:02:48', user: 'Lisa Trang',    action: 'settings.user.role.changed',   details: 'Devon Mitchell → viewer',          severity: 'warn' },
+  { ts: '2026-04-18 10:18:55', user: 'Lisa Trang',    action: 'rule.test.run',                details: 'CO-97 · fixture syn-co97-003 pass', severity: 'info' },
+  { ts: '2026-04-18 09:12:11', user: 'system',        action: 'appeal.poll',                  details: 'manual-log.v1 · 4 rows acked',     severity: 'info' }
+];
+
+/* --- Feature flags (PM-10b) --- */
+/* --- Resubmissions (PM-7) --- */
+const RESUBMISSIONS = [
+  { id: 'R-00142', claimId: 'CLM-2026-04-00142', payer: 'Noridian', carc: 'CO-97',  state: 'acknowledged',      adapter: 'waystar.v1',         age: 3,  billed: 182000, lastStatusAt: '2026-04-18 06:14' },
+  { id: 'R-00133', claimId: 'CLM-2026-04-00133', payer: 'NGS',      carc: 'CO-97',  state: 'submitted',         adapter: 'waystar.v1',         age: 1,  billed: 218540, lastStatusAt: '2026-04-20 03:22' },
+  { id: 'R-00121', claimId: 'CLM-2026-04-00121', payer: 'Anthem',   carc: 'CO-109', state: 'rejected',          adapter: 'changehealthcare.v1',age: 8,  billed: 162300, lastStatusAt: '2026-04-14 11:02' },
+  { id: 'R-00098', claimId: 'CLM-2026-04-00098', payer: 'Medi-Cal', carc: 'CO-151', state: 'needs_review',      adapter: 'changehealthcare.v1',age: 12, billed: 142800, lastStatusAt: '2026-04-10 09:58' },
+  { id: 'R-00087', claimId: 'CLM-2026-04-00087', payer: 'NGS',      carc: 'CO-16',  state: 'paid',              adapter: 'waystar.v1',         age: 18, billed: 204400, lastStatusAt: '2026-04-05 15:14' },
+  { id: 'R-00079', claimId: 'CLM-2026-04-00079', payer: 'Noridian', carc: 'CO-5',   state: 'queued',            adapter: 'waystar.v1',         age: 0,  billed: 168900, lastStatusAt: '2026-04-20 07:44' },
+  { id: 'R-00071', claimId: 'CLM-2026-04-00071', payer: 'Medi-Cal', carc: 'CO-4',   state: 'acknowledged',      adapter: 'changehealthcare.v1',age: 5,  billed: 112200, lastStatusAt: '2026-04-16 08:12' },
+  { id: 'R-00064', claimId: 'CLM-2026-04-00064', payer: 'NGS',      carc: 'CO-97',  state: 'final_denial',      adapter: 'waystar.v1',         age: 16, billed: 224300, lastStatusAt: '2026-04-07 10:44' }
+];
+
+const RESUB_STATE = {
+  queued:        { label: 'Queued',         tone: 'slate' },
+  submitted:     { label: 'Submitted',      tone: 'sky' },
+  acknowledged:  { label: 'Acknowledged',   tone: 'indigo' },
+  rejected:      { label: 'Rejected',       tone: 'red' },
+  needs_review:  { label: 'Needs Review',   tone: 'amber' },
+  paid:          { label: 'Paid',           tone: 'emerald' },
+  final_denial:  { label: 'Final Denial',   tone: 'zinc' }
+};
+
+/* --- Appeals (PM-8) --- */
+const APPEALS = [
+  { id: 'AP-031', claimId: 'CLM-2026-04-00117', payer: 'Noridian', carc: 'CO-50',  level: '1', state: 'submitted',   adapter: 'lob.v1',        age: 8,  deadline: 112, billed: 312440 },
+  { id: 'AP-029', claimId: 'CLM-2026-04-00064', payer: 'NGS',      carc: 'CO-97',  level: '1', state: 'drafted',     adapter: 'manual-log.v1', age: 3,  deadline: 117, billed: 224300 },
+  { id: 'AP-025', claimId: 'CLM-2026-04-00072', payer: 'Anthem',   carc: 'CO-16',  level: '2', state: 'acknowledged',adapter: 'lob.v1',        age: 22, deadline: 158, billed: 167400 },
+  { id: 'AP-022', claimId: 'CLM-2026-04-00098', payer: 'Medi-Cal', carc: 'CO-151', level: '1', state: 'denied',      adapter: 'telnyx.v1',     age: 38, deadline: 82,  billed: 142800 },
+  { id: 'AP-018', claimId: 'CLM-2026-04-00041', payer: 'NGS',      carc: 'CO-50',  level: '3', state: 'pending_additional_info', adapter: 'payer-portal.v1', age: 46, deadline: 14, billed: 384100 },
+  { id: 'AP-015', claimId: 'CLM-2026-04-00038', payer: 'Noridian', carc: 'CO-97',  level: '1', state: 'approved',    adapter: 'lob.v1',        age: 52, deadline: 0,   billed: 198200 }
+];
+
+const APPEAL_STATE = {
+  drafted:                   { label: 'Drafted',         tone: 'slate' },
+  submitting:                { label: 'Submitting',      tone: 'sky' },
+  submitted:                 { label: 'Submitted',       tone: 'sky' },
+  acknowledged:              { label: 'Acknowledged',    tone: 'indigo' },
+  pending_additional_info:   { label: 'Awaiting Info',   tone: 'amber' },
+  approved:                  { label: 'Approved',        tone: 'emerald' },
+  denied:                    { label: 'Denied',          tone: 'red' },
+  voided:                    { label: 'Voided',          tone: 'zinc' }
+};
+
+/* --- Batch session (PM-5) --- */
+const BATCH_SESSION = {
+  id: '7f3a',
+  total: 12,
+  openedAt: '2026-04-20 07:48',
+  openedBy: 'Marco Rivera',
+  claims: [
+    { id: 'CLM-2026-04-00148', payer: 'NGS',      carc: 'CO-4',   billed: 184710, age: 4,  fix: 'Add modifier -59 on line L2 (G0154). NCCI bundles with L1 (G0156).', before: 'SV1*HC:G0154*300.00*UN*7', after: 'SV1*HC:G0154:59*300.00*UN*7' },
+    { id: 'CLM-2026-04-00151', payer: 'Medi-Cal', carc: 'CO-16',  billed: 284200, age: 2,  fix: 'Add missing REF*G1 TAR authorization number (TAR-2026-4418-CA).', before: '(REF*G1 missing)', after: 'REF*G1*TAR-2026-4418-CA' },
+    { id: 'CLM-2026-04-00142', payer: 'Noridian', carc: 'CO-97',  billed: 182000, age: 12, fix: 'Add modifier -XE (separate encounter) on line L3 (G0156).', before: 'SV1*HC:G0156*212.00*UN*4', after: 'SV1*HC:G0156:XE*212.00*UN*4' },
+    { id: 'CLM-2026-04-00089', payer: 'NGS',      carc: 'CO-97',  billed: 236100, age: 9,  fix: 'Remove duplicate SV1 line L4. NCCI says it is included in L2.', before: 'SV1*HC:G0151*84.00*UN*2', after: '(line removed)' },
+    { id: 'CLM-2026-04-00079', payer: 'Noridian', carc: 'CO-5',   billed: 168900, age: 0,  fix: 'Change POS from 11 to 12 — home setting required for G0154.', before: 'CLM*...***11:B:1', after: 'CLM*...***12:B:1' },
+    { id: 'CLM-2026-04-00071', payer: 'Medi-Cal', carc: 'CO-4',   billed: 112200, age: 5,  fix: 'Replace modifier -TC (technical) with -GZ — claim billed to wrong modifier scope.', before: 'SV1*HC:97110:TC*120.00', after: 'SV1*HC:97110:GZ*120.00' },
+    { id: 'CLM-2026-04-00064', payer: 'NGS',      carc: 'CO-97',  billed: 224300, age: 16, fix: 'Split bundled codes G0154+G0156 into separate claim headers.', before: 'single 837P', after: '2x 837P with separate headers' },
+    { id: 'CLM-2026-04-00058', payer: 'Anthem',   carc: 'CO-109', billed: 156800, age: 4,  fix: 'Payer mis-route detected. Resubmit to Anthem MCO Part B carve-out NPI 1588-X.', before: 'NM1*PR*...Anthem HHS', after: 'NM1*PR*...Anthem PBS carve-out' },
+    { id: 'CLM-2026-04-00053', payer: 'Noridian', carc: 'CO-16',  billed: 184200, age: 6,  fix: 'Add missing NDC on J-code line L1 (J2270 morphine sulfate).', before: 'SV1*HC:J2270*42.00', after: 'SV1*HC:J2270*42.00\\nLIN*N4*00409-1732-02' },
+    { id: 'CLM-2026-04-00042', payer: 'NGS',      carc: 'CO-4',   billed: 198900, age: 8,  fix: 'Remove modifier -25 from surgical code. Only valid on E/M codes.', before: 'SV1*HC:10021:25*170.00', after: 'SV1*HC:10021*170.00' },
+    { id: 'CLM-2026-04-00039', payer: 'Medi-Cal', carc: 'CO-16',  billed: 142800, age: 10, fix: 'Add referring provider NPI in NM1*DN segment.', before: '(NM1*DN missing)', after: 'NM1*DN*1*PATEL*RAJESH*XX*1275389012' },
+    { id: 'CLM-2026-04-00035', payer: 'Noridian', carc: 'CO-151', billed: 204400, age: 13, fix: 'Unsupported CARC by auto-engine. Route to human review.', before: '—', after: '—', unsupported: true }
+  ]
+};
+
+/* --- Dashboard data (PM-6) --- */
+const DASH = {
+  kpis: {
+    recovered7d:  { value: 47820, delta: 0.184, spark: [22, 28, 31, 34, 36, 39, 41, 43, 45, 47, 44, 48] },
+    cleanRate:    { value: 0.914, delta: 0.326, spark: [0.58, 0.62, 0.64, 0.68, 0.73, 0.76, 0.81, 0.85, 0.88, 0.90, 0.91, 0.914] },
+    denialBacklog:{ value: 182,   delta: -0.12, spark: [224, 218, 210, 204, 198, 196, 191, 188, 186, 184, 183, 182] },
+    avgDays:      { value: 14.2,  delta: -0.08, spark: [18.5, 17.8, 17.1, 16.4, 15.8, 15.2, 14.9, 14.6, 14.4, 14.3, 14.2, 14.2] }
+  },
+  burndown: [
+    { d: '04-09', new_denial: 18, in_review: 14, corrected: 12, resubmitted: 9, paid: 6 },
+    { d: '04-10', new_denial: 17, in_review: 15, corrected: 14, resubmitted: 11, paid: 8 },
+    { d: '04-11', new_denial: 15, in_review: 16, corrected: 15, resubmitted: 13, paid: 10 },
+    { d: '04-12', new_denial: 14, in_review: 14, corrected: 16, resubmitted: 14, paid: 12 },
+    { d: '04-13', new_denial: 13, in_review: 13, corrected: 16, resubmitted: 15, paid: 14 },
+    { d: '04-14', new_denial: 12, in_review: 12, corrected: 15, resubmitted: 17, paid: 16 },
+    { d: '04-15', new_denial: 11, in_review: 13, corrected: 14, resubmitted: 18, paid: 18 },
+    { d: '04-16', new_denial: 13, in_review: 12, corrected: 13, resubmitted: 17, paid: 20 },
+    { d: '04-17', new_denial: 12, in_review: 11, corrected: 14, resubmitted: 16, paid: 22 },
+    { d: '04-18', new_denial: 11, in_review: 12, corrected: 13, resubmitted: 18, paid: 23 },
+    { d: '04-19', new_denial: 10, in_review: 11, corrected: 14, resubmitted: 19, paid: 25 },
+    { d: '04-20', new_denial: 9,  in_review: 10, corrected: 12, resubmitted: 21, paid: 28 }
+  ],
+  topReasons: [
+    { code: 'CO-97',  count: 147, impact: 31820 },
+    { code: 'CO-4',   count: 82,  impact: 12400 },
+    { code: 'CO-16',  count: 61,  impact: 14210 },
+    { code: 'CO-5',   count: 44,  impact: 8820 },
+    { code: 'CO-109', count: 19,  impact: 6180 }
+  ],
+  batchRoi: [
+    { sid: '7f3a', by: 'Marco Rivera', claims: 12, approved: 8,  recovered: 4120, submittedAt: '2026-04-20 08:14' },
+    { sid: '7e91', by: 'Priya Kapoor', claims: 18, approved: 14, recovered: 6840, submittedAt: '2026-04-19 16:22' },
+    { sid: '7d04', by: 'Lisa Trang',   claims: 24, approved: 19, recovered: 9210, submittedAt: '2026-04-19 11:08' },
+    { sid: '7c77', by: 'Marco Rivera', claims: 16, approved: 11, recovered: 5280, submittedAt: '2026-04-18 15:02' },
+    { sid: '7b12', by: 'Priya Kapoor', claims: 22, approved: 16, recovered: 7640, submittedAt: '2026-04-18 09:44' }
+  ],
+  leaderboard: [
+    { userId: 'u1', name: 'Lisa Trang',       recovered: 18420, claims: 64, spark: [12,14,16,18,17,19,22,21,23,24,22,24] },
+    { userId: 'u3', name: 'Priya Kapoor',     recovered: 14820, claims: 58, spark: [10,12,13,15,17,18,19,20,21,20,19,22] },
+    { userId: 'u2', name: 'Marco Rivera',     recovered: 11680, claims: 51, spark: [8,9,11,12,13,14,15,17,18,19,17,19] },
+    { userId: 'u4', name: 'Devon Mitchell',   recovered:  2900, claims: 18, spark: [2,3,3,4,5,4,5,6,7,6,7,8] }
+  ]
+};
+
+/* --- Feature flags (PM-10b) --- */
+const FLAGS = [
+  { key: 'FEATURE_APPEALS',             label: 'Appeals Lifecycle',         prd: 'PM-8',   defaultEnv: true,  tenantOverride: true,  reason: 'Pilot-week-2 regression testing' },
+  { key: 'FEATURE_BATCH_CORRECTION',    label: 'Batch Correction',          prd: 'PM-5',   defaultEnv: true,  tenantOverride: null,  reason: null },
+  { key: 'FEATURE_DASHBOARD',           label: 'Operational Dashboard',     prd: 'PM-6',   defaultEnv: true,  tenantOverride: null,  reason: null },
+  { key: 'FEATURE_RESUBMISSIONS',       label: 'Resubmissions Workflow',    prd: 'PM-7',   defaultEnv: true,  tenantOverride: null,  reason: null },
+  { key: 'FEATURE_RULES_LIBRARY',       label: 'Scrubber Rule Library',     prd: 'PM-9',   defaultEnv: true,  tenantOverride: null,  reason: null },
+  { key: 'FEATURE_INTEGRATIONS',        label: 'Clearinghouse Integrations',prd: 'PM-10a', defaultEnv: true,  tenantOverride: true,  reason: 'Go-live week for Waystar wiring' },
+  { key: 'FEATURE_SETTINGS',            label: 'Workspace Settings',        prd: 'PM-10b', defaultEnv: true,  tenantOverride: null,  reason: null },
+  { key: 'FEATURE_INTEGRATIONS_WAYSTAR',label: '↳ Waystar wire',            prd: 'PM-11a', defaultEnv: true,  tenantOverride: null,  reason: null },
+  { key: 'FEATURE_INTEGRATIONS_CH',     label: '↳ Change Healthcare wire',  prd: 'PM-11a', defaultEnv: false, tenantOverride: true,  reason: 'Shadow-mode for 5 tenants' },
+  { key: 'FEATURE_APPEAL_CHANNELS_LOB', label: '↳ Lob certified mail',      prd: 'PM-11b', defaultEnv: false, tenantOverride: null,  reason: null }
+];
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function fmtUSD(cents, compact) {
+  const d = (cents || 0) / 100;
+  if (compact && d >= 1000) return '$' + (d/1000).toFixed(1) + 'k';
+  return '$' + d.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function fmtPct(v) { return (v * 100).toFixed(1) + '%'; }
+function fmtDelta(v) {
+  const sign = v > 0 ? '▲' : v < 0 ? '▼' : '—';
+  const cls = v > 0 ? 'text-emerald-700 dark:text-emerald-400' : v < 0 ? 'text-red-700 dark:text-red-400' : 'text-slate-400';
+  return `<span class="${cls} font-semibold">${sign} ${Math.abs(v*100).toFixed(1)}%</span>`;
+}
+function pill(toneKey, label, extraClass) {
+  const t = TONE_CLASSES[toneKey] || TONE_CLASSES.slate;
+  return `<span class="chip border ${t} ${extraClass || ''}">${label}</span>`;
+}
+function sparkline(values, w, h, stroke) {
+  w = w || 80; h = h || 24;
+  const min = Math.min(...values), max = Math.max(...values);
+  const range = max - min || 1;
+  const step = w / (values.length - 1);
+  const pts = values.map((v, i) => `${(i * step).toFixed(1)},${(h - ((v - min) / range) * h).toFixed(1)}`).join(' ');
+  return `<svg viewBox="0 0 ${w} ${h}" class="w-full h-full"><polyline points="${pts}" class="sparkline" stroke="${stroke || 'rgb(20 184 166)'}" stroke-width="1.5"/></svg>`;
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ============================================================
+   SURFACE: SCRUBBER (PM-1/2)
+   ============================================================ */
+function renderScrubber() {
+  const pack = RULEPACKS[state.payer];
+  const rulePackHTML = pack.rules.map(r => `
+    <div class="py-2 flex items-center gap-2 border-t border-slate-100 dark:border-zinc-800 first:border-t-0">
+      <div class="flex-1 min-w-0">
+        <div class="font-semibold text-slate-700 dark:text-zinc-200 text-xs leading-tight">${esc(r.name)}</div>
+        <div class="text-[10px] text-slate-400 dark:text-zinc-500 mono">${esc(r.ver)} · ${esc(r.age)}</div>
+      </div>
+      ${r.fresh
+        ? '<span class="text-[9.5px] font-bold tracking-wider text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-900/30 rounded px-1.5 py-0.5 uppercase">New</span>'
+        : '<span class="text-[9.5px] font-semibold text-slate-400 dark:text-zinc-500">current</span>'}
+    </div>`).join('');
+
+  return `
+  <div class="max-w-[1440px] mx-auto px-6 py-6">
+    <div class="flex items-end justify-between mb-5 flex-wrap gap-3">
+      <div>
+        <h2 class="text-2xl font-bold tracking-tight">Claim Scrubber</h2>
+        <p class="text-sm text-slate-500 dark:text-zinc-400 mt-0.5">Paste or upload a draft 837I. We flag what the payer would deny before it leaves your building.</p>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl px-4 py-3 min-w-[140px] border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">First-pass approval</div>
+          <div class="flex items-baseline gap-1 mt-0.5"><span class="text-xl font-bold">91.4%</span><span class="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">▲ 32.6%</span></div>
+          <div class="text-[10px] text-slate-400 dark:text-zinc-500">vs. 58.8% baseline</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl px-4 py-3 min-w-[140px] border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Scrubbed (wk)</div>
+          <div class="text-xl font-bold mt-0.5">214</div>
+          <div class="text-[10px] text-slate-400 dark:text-zinc-500">18 flagged · 196 clean</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl px-4 py-3 min-w-[140px] border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Rework avoided</div>
+          <div class="text-xl font-bold mt-0.5 text-emerald-700 dark:text-emerald-400">$14,862</div>
+          <div class="text-[10px] text-slate-400 dark:text-zinc-500">at $71 avg rework cost</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl px-4 py-3 min-w-[140px] border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Avg scrub time</div>
+          <div class="text-xl font-bold mt-0.5">8.4<span class="text-sm font-semibold text-slate-500 dark:text-zinc-400">s</span></div>
+          <div class="text-[10px] text-slate-400 dark:text-zinc-500">claim → score</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-12 gap-5">
+      <!-- LEFT: CLAIM INPUT -->
+      <div class="col-span-12 lg:col-span-5 space-y-5">
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-800">
+          <div class="border-b border-slate-200 dark:border-zinc-800 px-4 py-3 flex items-center justify-between">
+            <div class="flex bg-slate-100 dark:bg-zinc-800 rounded-lg p-0.5 text-xs">
+              <button class="scrub-tab tab active px-3 py-1 rounded-md font-semibold" data-tab="paste">Paste draft</button>
+              <button class="scrub-tab tab px-3 py-1 rounded-md font-semibold text-slate-600 dark:text-zinc-400" data-tab="upload">Upload PDF / 837I</button>
+              <button class="scrub-tab tab px-3 py-1 rounded-md font-semibold text-slate-600 dark:text-zinc-400" data-tab="axxess">From Axxess</button>
+            </div>
+            <button id="load-sample" class="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline focus-ring">Load sample claim →</button>
+          </div>
+          <div class="p-4">
+            <!-- Payer selector -->
+            <div class="mb-3">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Target payer</span>
+                <span class="text-[10px] text-slate-400 dark:text-zinc-500">Edit rules differ by payer</span>
+              </div>
+              <div class="grid grid-cols-4 gap-1.5 text-xs" id="payer-group">
+                ${Object.values(PAYERS).map(p => {
+                  const active = state.payer === p.id;
+                  return `<button class="payer-btn focus-ring ${active ? 'border-teal-600 bg-teal-50 dark:bg-teal-900/30 text-teal-800 dark:text-teal-200' : 'border-slate-200 dark:border-zinc-700 hover:border-slate-300 dark:hover:border-zinc-600 text-slate-600 dark:text-zinc-400'} border rounded-lg px-2 py-2 font-semibold" data-payer="${p.id}">
+                    <div class="font-bold text-[11px]">${esc(p.label)}</div>
+                    <div class="text-[9.5px] font-medium opacity-75">${esc(p.region)}</div>
+                  </button>`;
+                }).join('')}
+              </div>
+            </div>
+            <div class="flex items-center justify-between mb-2 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-slate-700 dark:text-zinc-200">Patient</span>
+                <span class="text-slate-500 dark:text-zinc-400">Margaret Chen · DOB 1948-03-04 · <span class="mono">HICN ••••••21A</span></span>
+              </div>
+              <span class="text-[10px] text-slate-500 dark:text-zinc-400 bg-slate-100 dark:bg-zinc-800 rounded px-2 py-0.5">PDGM 30-day · HH</span>
+            </div>
+
+            <div id="scrub-tab-paste">
+              <textarea id="claim-input" class="w-full h-[360px] text-[11.5px] mono p-3 bg-slate-900 dark:bg-zinc-950 text-slate-100 rounded-lg border border-slate-700 focus:ring-2 focus:ring-teal-500 focus:outline-none leading-relaxed" placeholder="Paste your 837I claim text here, or click 'Load sample claim' above."></textarea>
+            </div>
+            <div id="scrub-tab-upload" class="hidden">
+              <div class="h-[360px] rounded-lg border-2 border-dashed border-slate-300 dark:border-zinc-700 bg-slate-50 dark:bg-zinc-900 flex flex-col items-center justify-center p-6 text-center cursor-pointer hover:border-teal-500 transition">
+                <div class="w-14 h-14 rounded-full bg-white dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 flex items-center justify-center mb-3 shadow-sm">
+                  <svg class="w-6 h-6 text-teal-600 dark:text-teal-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M14 3v5h5M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M9 14l3-3 3 3M12 11v7" stroke-width="2.2"/></svg>
+                </div>
+                <div class="font-semibold text-sm">Drop a claim file or click to browse</div>
+                <div class="text-xs text-slate-500 dark:text-zinc-400 mt-1">Accepts <span class="mono">.pdf</span> <span class="mono">.837</span> <span class="mono">.txt</span> <span class="mono">.ub04</span> · UB-04 PDFs auto-OCR'd</div>
+                <div class="text-[11px] text-slate-400 dark:text-zinc-500 mt-3">Your file stays inside your tenant VPC · never sent to third-party AI</div>
+              </div>
+            </div>
+            <div id="scrub-tab-axxess" class="hidden">
+              <div class="h-[360px] rounded-lg border border-slate-200 dark:border-zinc-700 overflow-hidden flex flex-col">
+                <div class="px-3 py-2 border-b border-slate-200 dark:border-zinc-700 flex items-center justify-between text-xs">
+                  <div class="flex items-center gap-2"><span class="w-5 h-5 rounded bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-white font-bold text-[10px]">A</span><span class="font-semibold">Axxess · Meridian HH · pending batch</span></div>
+                  <span class="text-slate-400">14 claims</span>
+                </div>
+                <div class="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-zinc-800 text-xs">
+                  ${[
+                    ['Margaret Chen',  'HH-2026-00418', 'PDGM 30-day · 2026-04-01 → 2026-04-30 · $2,175.40'],
+                    ['Robert Ikemoto', 'HH-2026-00419', 'PDGM 30-day · 2026-04-02 → 2026-05-01 · $1,847.10'],
+                    ['Lourdes Ramos',  'HH-2026-00420', 'PDGM 30-day · 2026-04-03 → 2026-05-02 · $2,842.00'],
+                    ['Josefina Oliveira', 'HH-2026-00421', 'PDGM 30-day · 2026-04-04 → 2026-05-03 · $1,924.80']
+                  ].map((r, i) => `
+                    <div class="px-3 py-2.5 flex items-center gap-3 hover-row">
+                      <input type="radio" name="axx" ${i===0?'checked':''}>
+                      <div class="flex-1">
+                        <div class="font-semibold">${esc(r[0])} <span class="font-normal text-slate-500 dark:text-zinc-400">· ${esc(r[1])}</span></div>
+                        <div class="text-[10.5px] text-slate-500 dark:text-zinc-400">${esc(r[2])}</div>
+                      </div>
+                      <span class="text-[10px] text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/30 rounded px-1.5 py-0.5 font-semibold">DRAFT</span>
+                    </div>`).join('')}
+                </div>
+                <div class="px-3 py-2 border-t border-slate-200 dark:border-zinc-700 text-[11px] text-slate-500 dark:text-zinc-400">Last synced from Axxess 12 min ago · SFTP batch import</div>
+              </div>
+            </div>
+            <div class="mt-3 flex items-center justify-between">
+              <div class="text-[11px] text-slate-500 dark:text-zinc-400 flex items-center gap-3">
+                <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span><span id="char-count">0</span> chars</span>
+                <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>No PHI leaves your tenant</span>
+              </div>
+              <button id="analyze-btn" class="bg-teal-600 hover:bg-teal-700 disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold text-sm px-4 py-2 rounded-lg flex items-center gap-2 focus-ring">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                Analyze claim
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rule pack -->
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="flex items-center justify-between mb-2">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">Loaded rule pack <span class="text-slate-400 dark:text-zinc-500 font-normal normal-case tracking-normal ml-1">· ${esc(pack.label)}</span></div>
+            <span class="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-900/30 rounded px-2 py-0.5 flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 pulse-dot"></span>AUTO-SYNCED</span>
+          </div>
+          <div id="rp-list">${rulePackHTML}</div>
+          <div class="mt-2 pt-2 border-t border-slate-100 dark:border-zinc-800 text-[11px] text-slate-500 dark:text-zinc-400 flex items-center gap-2">
+            <svg class="w-3 h-3 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>${pack.rules.filter(r=>r.fresh).length} rule${pack.rules.filter(r=>r.fresh).length===1?'':'s'} updated in last 30 days · next sync in 8h</span>
+          </div>
+        </div>
+
+        <!-- Pipeline status -->
+        <div id="pipeline" class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800 ${state.scrubber.phase === 'empty' ? 'hidden' : ''}">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400 mb-3">Agent pipeline</div>
+          <div class="space-y-2.5">
+            ${[['parse','Parse 837I segments'], ['fill','Data-fill missing fields (NPPES · 271 · Axxess)'], ['validate','Validate vs. rule pack + LCDs'], ['score','Score denial risk + draft fixes']].map((s,i) => `
+              <div class="flex items-center gap-3 text-sm" data-step="${s[0]}">
+                <div class="step-dot w-6 h-6 rounded-full bg-slate-200 dark:bg-zinc-700 text-slate-500 dark:text-zinc-400 flex items-center justify-center text-[11px] font-bold">${i+1}</div>
+                <div class="flex-1">${esc(s[1])}</div>
+                <div class="text-[11px] text-slate-400 dark:text-zinc-500 mono status">pending</div>
+              </div>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: RESULT -->
+      <div class="col-span-12 lg:col-span-7">
+        ${state.scrubber.phase === 'empty' ? renderScrubberEmpty() : renderScrubberResult()}
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderScrubberEmpty() {
+  return `
+    <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-12 text-center border border-slate-200 dark:border-zinc-800">
+      <div class="w-14 h-14 mx-auto rounded-full bg-teal-50 dark:bg-teal-900/30 flex items-center justify-center mb-4">
+        <svg class="w-7 h-7 text-teal-600 dark:text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <h3 class="font-bold text-lg">Waiting for a claim</h3>
+      <p class="text-sm text-slate-500 dark:text-zinc-400 mt-1 max-w-sm mx-auto">Paste an 837I draft on the left, click <span class="font-semibold">Analyze</span>, and Recovera will flag what the payer would deny — before you submit.</p>
+      <div class="mt-5 grid grid-cols-3 gap-3 max-w-md mx-auto text-left">
+        ${[['Stage 1','Proactive validate','Catch coding + eligibility errors'],['Stage 2','Auto data-fill','NPPES · 271 · PM system'],['Stage 3','835 → appeal','Rejection reader + redraft']].map(s => `
+          <div class="border border-slate-100 dark:border-zinc-800 rounded-lg p-3">
+            <div class="text-[10px] font-semibold uppercase tracking-wider text-teal-700 dark:text-teal-400">${esc(s[0])}</div>
+            <div class="text-xs font-semibold mt-1">${esc(s[1])}</div>
+            <div class="text-[11px] text-slate-500 dark:text-zinc-400">${esc(s[2])}</div>
+          </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+function renderScrubberResult() {
+  const findings = getScrubberFindings();
+  const totalRisk = Math.min(findings.reduce((a, f) => a + f.risk, 0), 97);
+  const risk = state.scrubber.risk ?? totalRisk;
+  const blocking = findings.filter(f => f.sev === 'BLOCKING').length;
+  const warn = findings.filter(f => f.sev === 'WARNING').length;
+  const pillTone = risk > 60 ? 'red' : risk > 30 ? 'amber' : 'emerald';
+  const pillLabel = risk > 60 ? 'HIGH RISK' : risk > 30 ? 'MEDIUM RISK' : (risk > 0 ? 'LOW RISK' : 'READY TO SUBMIT');
+  const gaugeColor = risk > 60 ? 'rgb(239 68 68)' : risk > 30 ? 'rgb(245 158 11)' : 'rgb(16 185 129)';
+  const gaugeOffset = 326.7 - (risk / 100) * 326.7;
+  const payerLabel = PAYERS[state.payer].label;
+
+  return `
+    <div class="space-y-5 fade-in">
+      <!-- Score -->
+      <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-5 flex items-center gap-6 border border-slate-200 dark:border-zinc-800">
+        <div class="relative w-36 h-36 shrink-0">
+          <svg viewBox="0 0 120 120" class="w-36 h-36 -rotate-90">
+            <circle cx="60" cy="60" r="52" stroke="rgb(241 245 249)" class="dark:stroke-zinc-800" stroke-width="10" fill="none"/>
+            <circle id="gauge" cx="60" cy="60" r="52" stroke="${gaugeColor}" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="326.7" stroke-dashoffset="${gaugeOffset}" class="gauge-ring"/>
+          </svg>
+          <div class="absolute inset-0 flex flex-col items-center justify-center">
+            <div id="score-num" class="text-4xl font-extrabold tracking-tight">${Math.round(risk)}</div>
+            <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400">Denial risk</div>
+          </div>
+        </div>
+        <div class="flex-1">
+          <div class="flex items-center gap-2">
+            ${pill(pillTone, pillLabel)}
+            <span class="text-[11px] text-slate-500 dark:text-zinc-400">Claim <span class="mono">HH-2026-00418</span> · evaluated in 8.4s</span>
+          </div>
+          <h2 class="text-xl font-bold mt-1.5">${risk > 30 ? `${esc(payerLabel)} would likely deny this claim` : `Claim is clean for ${esc(payerLabel)}`}</h2>
+          <p class="text-sm text-slate-600 dark:text-zinc-300 mt-1">Found <span class="font-semibold text-red-700 dark:text-red-400">${blocking} blocking issue${blocking===1?'':'s'}</span> and <span class="font-semibold text-amber-700 dark:text-amber-400">${warn} warning${warn===1?'':'s'}</span> for <strong>${esc(payerLabel)}</strong>. 3 missing fields auto-filled from connected systems.</p>
+          <div class="mt-3 flex items-center gap-2 flex-wrap">
+            <button id="accept-all" class="bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm px-4 py-2 rounded-lg flex items-center gap-2 focus-ring">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+              Accept all fixes
+            </button>
+            <button class="border border-slate-200 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 font-semibold text-sm px-3 py-2 rounded-lg focus-ring">Review one-by-one</button>
+            <button class="text-slate-500 dark:text-zinc-400 hover:text-slate-700 dark:hover:text-zinc-200 text-sm px-2 py-2 focus-ring">Export report</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Findings -->
+      <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-800">
+        <div class="border-b border-slate-200 dark:border-zinc-800 px-5 py-3 flex items-center justify-between">
+          <div class="font-semibold text-sm">Findings <span class="text-slate-400 dark:text-zinc-500 font-normal ml-1">${findings.length} total</span></div>
+          <div class="flex items-center gap-1 text-xs">
+            <button class="px-2 py-1 rounded text-slate-600 dark:text-zinc-300 bg-slate-100 dark:bg-zinc-800 font-semibold focus-ring">All</button>
+            <button class="px-2 py-1 rounded text-slate-500 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 focus-ring">Blocking</button>
+            <button class="px-2 py-1 rounded text-slate-500 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 focus-ring">Warn</button>
+            <button class="px-2 py-1 rounded text-slate-500 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800 focus-ring">Fixed</button>
+          </div>
+        </div>
+        <div class="divide-y divide-slate-100 dark:divide-zinc-800">
+          ${findings.map((f, i) => `
+            <details class="group" ${i === 0 ? 'open' : ''}>
+              <summary class="px-5 py-3.5 flex items-start gap-3 cursor-pointer hover-row">
+                <svg class="w-4 h-4 text-slate-400 dark:text-zinc-500 mt-1 chev" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+                <div class="flex-1">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-[10px] font-bold tracking-wider ${f.sev === 'BLOCKING' ? 'text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-900/30' : 'text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-900/30'} rounded px-1.5 py-0.5">${f.sev}</span>
+                    <span class="text-[10px] font-semibold text-slate-500 dark:text-zinc-400 mono">${esc(f.code)}</span>
+                    ${f.cite ? `<span class="text-[10px] text-slate-400 dark:text-zinc-500">→ cites ${esc(f.cite)}</span>` : ''}
+                  </div>
+                  <div class="font-semibold text-sm mt-1">${esc(f.title)}</div>
+                  <div class="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">${f.desc}</div>
+                </div>
+                <div class="text-[11px] font-semibold ${f.risk > 0 ? 'text-red-700 dark:text-red-400' : 'text-amber-700 dark:text-amber-400'} shrink-0">+${f.risk} risk</div>
+              </summary>
+              ${f.diff ? `<div class="px-12 pb-4 text-xs text-slate-600 dark:text-zinc-300 space-y-2">
+                <div class="bg-slate-50 dark:bg-zinc-950 rounded-lg border border-slate-100 dark:border-zinc-800 overflow-hidden">
+                  <div class="px-3 py-1.5 border-b border-slate-100 dark:border-zinc-800 text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold flex items-center justify-between"><span>${esc(f.diff.loop)}</span><span class="text-emerald-700 dark:text-emerald-400">Suggested fix</span></div>
+                  ${f.diff.lines.map(l => `<div class="diff-line ${l[0]}">${l[1]}</div>`).join('')}
+                </div>
+                ${f.confidence ? `<div class="flex items-center gap-2 text-[11px]"><span class="text-slate-500 dark:text-zinc-400">Confidence <span class="font-semibold text-slate-700 dark:text-zinc-200">${f.confidence}</span></span></div>` : ''}
+              </div>` : ''}
+            </details>`).join('')}
+        </div>
+      </div>
+
+      <!-- Auto-filled -->
+      <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-800">
+        <div class="border-b border-slate-200 dark:border-zinc-800 px-5 py-3 flex items-center justify-between">
+          <div class="font-semibold text-sm">Auto-filled from connected systems <span class="text-slate-400 dark:text-zinc-500 font-normal ml-1">3 fields</span></div>
+          <span class="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-900/30 rounded px-2 py-0.5">DETERMINISTIC</span>
+        </div>
+        <div class="divide-y divide-slate-100 dark:divide-zinc-800 text-sm">
+          ${[
+            ['Subscriber Member ID', '270/271 eligibility response · received 2026-04-15 09:14', '••••••21A', 'sky'],
+            ['Attending provider taxonomy', 'NPPES cache · NPI 1982673421', '207Q00000X', 'violet'],
+            ['Site-of-service HCPCS (Q5001)', 'Axxess visit notes · encounter 2026-04-14', 'Q5001', 'emerald']
+          ].map(f => `
+            <div class="px-5 py-3 flex items-center gap-4">
+              <div class="w-8 h-8 rounded-lg bg-${f[3]}-50 dark:bg-${f[3]}-900/30 flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4 text-${f[3]}-600 dark:text-${f[3]}-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg>
+              </div>
+              <div class="flex-1">
+                <div class="font-semibold">${esc(f[0])}</div>
+                <div class="text-xs text-slate-500 dark:text-zinc-400">Pulled from <span class="font-semibold">${esc(f[1])}</span></div>
+              </div>
+              <div class="mono text-xs text-slate-700 dark:text-zinc-200 bg-slate-100 dark:bg-zinc-800 rounded px-2 py-1">${esc(f[2])}</div>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 px-1">
+        <div class="flex items-center gap-4">
+          <span class="flex items-center gap-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg> AWS BAA · Bedrock-hosted Claude</span>
+          <span>PHI stays in tenant VPC</span>
+          <span>Audit log immutable</span>
+        </div>
+        <span>Recovera v0.8 · PR #4 build 0ccd711</span>
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+   SURFACE: CLAIMS (PM-4)
+   ============================================================ */
+function renderClaims() {
+  const filtered = CLAIMS.filter(c => {
+    if (state.claimsFilter.status !== 'all' && c.state !== state.claimsFilter.status) return false;
+    if (state.claimsFilter.payer !== 'all' && c.payer !== state.claimsFilter.payer) return false;
+    return true;
+  });
+  const selectedCount = state.claimsSelected.size;
+
+  const kpis = `
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5">
+      <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl px-4 py-3 border border-slate-200 dark:border-zinc-800">
+        <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Total denials</div>
+        <div class="text-xl font-bold mt-0.5">${CLAIMS.length}</div>
+        <div class="text-[10px] text-slate-400">Pipeline active</div>
+      </div>
+      <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl px-4 py-3 border border-slate-200 dark:border-zinc-800">
+        <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">New denials</div>
+        <div class="text-xl font-bold mt-0.5 text-red-700 dark:text-red-400">${CLAIMS.filter(c=>c.state==='new_denial').length}</div>
+        <div class="text-[10px] text-slate-400">Awaiting triage</div>
+      </div>
+      <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl px-4 py-3 border border-slate-200 dark:border-zinc-800">
+        <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">In flight</div>
+        <div class="text-xl font-bold mt-0.5 text-sky-700 dark:text-sky-400">${CLAIMS.filter(c=>['in_review','corrected','resubmitted'].includes(c.state)).length}</div>
+        <div class="text-[10px] text-slate-400">Mid-pipeline</div>
+      </div>
+      <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl px-4 py-3 border border-slate-200 dark:border-zinc-800">
+        <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Billed total</div>
+        <div class="text-xl font-bold mt-0.5">${fmtUSD(CLAIMS.reduce((a,c)=>a+c.billed,0), true)}</div>
+        <div class="text-[10px] text-slate-400">Recoverable</div>
+      </div>
+    </div>`;
+
+  const filterBar = `
+    <div class="bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 p-3 mb-3 flex items-center gap-2 flex-wrap">
+      <div class="flex items-center gap-2 flex-1 min-w-[200px]">
+        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+        <input id="claim-search" placeholder="Search claim ID, patient, CARC…" class="flex-1 bg-transparent text-sm outline-none focus-ring" />
+        <span class="kbd">/</span>
+      </div>
+      <div class="flex items-center gap-1 flex-wrap">
+        <select id="filter-status" class="text-xs bg-slate-100 dark:bg-zinc-800 rounded-md px-2 py-1.5 font-semibold focus-ring">
+          <option value="all">All states</option>
+          ${Object.entries(STATE_LABELS).map(([k,v]) => `<option value="${k}" ${state.claimsFilter.status===k?'selected':''}>${v.label}</option>`).join('')}
+        </select>
+        <select id="filter-payer" class="text-xs bg-slate-100 dark:bg-zinc-800 rounded-md px-2 py-1.5 font-semibold focus-ring">
+          <option value="all">All payers</option>
+          ${Object.values(PAYERS).map(p => `<option value="${p.id}" ${state.claimsFilter.payer===p.id?'selected':''}>${p.label}</option>`).join('')}
+        </select>
+        <button class="text-xs bg-slate-100 dark:bg-zinc-800 rounded-md px-2 py-1.5 font-semibold focus-ring">Age ⌄</button>
+        <button class="text-xs bg-slate-100 dark:bg-zinc-800 rounded-md px-2 py-1.5 font-semibold focus-ring">Amount ⌄</button>
+        <button class="text-xs bg-slate-100 dark:bg-zinc-800 rounded-md px-2 py-1.5 font-semibold focus-ring">Assignee ⌄</button>
+      </div>
+      <div class="flex items-center gap-1 border-l border-slate-200 dark:border-zinc-700 pl-2">
+        <button data-view="table" class="claims-view text-xs ${state.claimsView==='table'?'bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300':'text-slate-600 dark:text-zinc-400'} rounded-md px-2 py-1.5 font-semibold focus-ring">Table</button>
+        <button data-view="kanban" class="claims-view text-xs ${state.claimsView==='kanban'?'bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300':'text-slate-600 dark:text-zinc-400'} rounded-md px-2 py-1.5 font-semibold focus-ring">Kanban</button>
+      </div>
+      <button class="text-xs bg-slate-100 dark:bg-zinc-800 rounded-md px-2 py-1.5 font-semibold text-slate-600 dark:text-zinc-400 flex items-center gap-1 focus-ring">
+        <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="7 10 12 15 17 10"/></svg>
+        Saved views
+      </button>
+    </div>`;
+
+  const bulkBar = selectedCount > 0 ? `
+    <div class="bg-teal-50 dark:bg-teal-900/20 border border-teal-200 dark:border-teal-800 rounded-xl px-4 py-2 mb-3 flex items-center gap-3 text-sm fade-in">
+      <span class="font-semibold text-teal-800 dark:text-teal-200">${selectedCount} selected</span>
+      <div class="flex-1"></div>
+      <button class="px-3 py-1 text-xs font-semibold rounded-md bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800 focus-ring">Set state…</button>
+      <button class="px-3 py-1 text-xs font-semibold rounded-md bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 border border-slate-200 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800 focus-ring">Assign to me</button>
+      <button onclick="go('batch')" class="px-3 py-1 text-xs font-semibold rounded-md bg-teal-600 hover:bg-teal-700 text-white focus-ring">Send to batch <span class="kbd ml-1" style="background:transparent;color:white;border-color:rgba(255,255,255,0.3)">b</span></button>
+      <button id="clear-selection" class="p-1 text-slate-500 dark:text-zinc-400 hover:text-slate-700 dark:hover:text-zinc-200 focus-ring" aria-label="Clear">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>` : '';
+
+  const body = state.claimsView === 'table' ? renderClaimsTable(filtered) : renderClaimsKanban(filtered);
+
+  return `
+    <div class="max-w-[1440px] mx-auto px-6 py-6">
+      <div class="flex items-end justify-between mb-5">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">Claims</h2>
+          <p class="text-sm text-slate-500 dark:text-zinc-400 mt-0.5">Queue, filter, and remediate post-denial claims.</p>
+        </div>
+      </div>
+      ${kpis}
+      ${filterBar}
+      ${bulkBar}
+      ${body}
+    </div>`;
+}
+
+function renderClaimsTable(rows) {
+  return `
+    <div class="bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 overflow-hidden card-shadow">
+      <div class="overflow-x-auto">
+        <table class="w-full dense">
+          <thead class="bg-slate-50 dark:bg-zinc-950/50 border-b border-slate-200 dark:border-zinc-800 text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+            <tr>
+              <th class="text-left px-3 py-2 w-8"><input type="checkbox" id="select-all" class="focus-ring" /></th>
+              <th class="text-left">Claim ID</th>
+              <th class="text-left">Patient</th>
+              <th class="text-left">Payer</th>
+              <th class="text-right">Billed</th>
+              <th class="text-left">CARC</th>
+              <th class="text-left">State</th>
+              <th class="text-left">Age</th>
+              <th class="text-left">Assignee</th>
+              <th class="w-8"></th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-zinc-800">
+            ${rows.map(c => {
+              const st = STATE_LABELS[c.state];
+              const ageTone = c.age > 21 ? 'red' : c.age > 14 ? 'amber' : 'slate';
+              return `
+              <tr class="hover-row cursor-pointer" data-claim="${c.id}">
+                <td class="px-3"><input type="checkbox" class="row-check focus-ring" data-id="${c.id}" ${state.claimsSelected.has(c.id)?'checked':''} /></td>
+                <td class="mono text-[11px] text-slate-700 dark:text-zinc-200">${esc(c.id)}</td>
+                <td class="font-medium">${esc(c.patient)} <span class="text-[10px] text-slate-400 dark:text-zinc-500">${esc(c.dob)}</span></td>
+                <td>${esc(PAYERS[c.payer].label)}</td>
+                <td class="text-right mono font-semibold">${fmtUSD(c.billed)}</td>
+                <td class="mono text-[11px]">${esc(c.carc)}</td>
+                <td>${pill(st.tone, st.label)}</td>
+                <td>${pill(ageTone, c.age + 'd', 'mono')}</td>
+                <td class="text-[11px] text-slate-600 dark:text-zinc-300">${c.assignee ? esc(c.assignee) : '<span class="text-slate-400 dark:text-zinc-500">—</span>'}</td>
+                <td class="text-right pr-3"><svg class="w-4 h-4 text-slate-300 dark:text-zinc-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+      <div class="px-4 py-2 border-t border-slate-200 dark:border-zinc-800 flex items-center justify-between text-xs text-slate-500 dark:text-zinc-400">
+        <span>Showing page 1 of 1 · ${rows.length} of ${CLAIMS.length} total</span>
+        <div class="flex gap-1">
+          <button class="rounded-md border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 py-1 font-medium opacity-40 cursor-not-allowed">Previous</button>
+          <button class="rounded-md border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-2 py-1 font-medium">Next</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderClaimsKanban(rows) {
+  const cols = Object.entries(STATE_LABELS).filter(([k]) => k !== 'terminal_denied');
+  return `
+    <div class="grid grid-cols-6 gap-3 min-h-[400px]">
+      ${cols.map(([k, v]) => {
+        const colRows = rows.filter(c => c.state === k);
+        return `
+        <div class="bg-slate-100 dark:bg-zinc-900/50 rounded-xl border border-slate-200 dark:border-zinc-800 overflow-hidden">
+          <div class="px-3 py-2 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+            <div class="flex items-center gap-1.5">${pill(v.tone, v.label)}</div>
+            <span class="text-[11px] font-semibold text-slate-500 dark:text-zinc-400">${colRows.length}</span>
+          </div>
+          <div class="p-2 space-y-2 max-h-[520px] overflow-y-auto scroll-fade">
+            ${colRows.map(c => `
+              <div class="bg-white dark:bg-zinc-900 rounded-lg border border-slate-200 dark:border-zinc-800 p-2.5 text-xs hover-row cursor-pointer">
+                <div class="mono text-[10px] text-slate-500 dark:text-zinc-400">${esc(c.id)}</div>
+                <div class="font-semibold mt-0.5">${esc(c.patient)}</div>
+                <div class="flex items-center justify-between mt-1.5">
+                  <span class="mono text-[10px] text-slate-500 dark:text-zinc-400">${esc(c.carc)} · ${esc(PAYERS[c.payer].label)}</span>
+                  <span class="font-semibold mono">${fmtUSD(c.billed, true)}</span>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+function getScrubberFindings() {
+  // Payer-filtered findings mirroring v1 logic
+  const all = [
+    { payers: ['ngs','noridian'], sev: 'BLOCKING', code: 'HIPPS.01', cite: 'NGS CR11272 · LCD L33818', title: 'HIPPS code does not match OASIS-E assessment', desc: 'Claim reports HIPPS <span class="mono hl-bad">1AA11</span>, but OASIS-E (M1800/M1810/M1830) would calculate <span class="mono hl-good">1BB21</span> under PDGM. NGS will return CARC <span class="mono">B7</span>.', risk: 48, confidence: '0.94', diff: { loop: 'Loop 2300 HI segment', lines: [['ctx','CLM*HH-2026-00418*2175.40***32&gt;&gt;1*Y*A*Y*Y~'],['remove','- HI*BK&gt;<span class="hl-bad">1AA11</span>*BF&gt;S72.142A*BF&gt;I10~'],['add','+ HI*BK&gt;<span class="hl-good">1BB21</span>*BF&gt;S72.142A*BF&gt;I10~'],['ctx','DTP*434*RD8*20260401-20260430~']] } },
+    { payers: ['ngs','noridian','medical','anthem'], sev: 'BLOCKING', code: 'ELIG.07', cite: 'NGS Edit 07270', title: 'Secondary coverage on 271 response not listed on claim', desc: '270/271 check shows Anthem Medi-Cal MCO as secondary. Claim submits Medicare as only payer → COB reject.', risk: 22 },
+    { payers: ['ngs','noridian'], sev: 'BLOCKING', code: 'HCPCS.Q', title: 'Missing site-of-service HCPCS Q5001/Q5002', desc: 'HH claims must include home-location HCPCS. Axxess visit notes indicate <span class="font-semibold">Q5001</span>.', risk: 11 },
+    { payers: ['ngs','noridian','medical','anthem'], sev: 'BLOCKING', code: 'NPI.TAX', title: 'Attending NPI taxonomy does not match HH designation', desc: 'Attending NPI <span class="mono">1982673421</span> has NPPES taxonomy <span class="mono">207Q00000X</span> — valid. But claim is missing PRV segment referencing agency taxonomy <span class="mono">251E00000X</span>.', risk: 6 },
+    { payers: ['ngs','noridian','medical'], sev: 'WARNING', code: 'OASIS.DT', title: 'OASIS-E SOC date is 4 days before claim period start', desc: 'Inside tolerance window, but flag for audit trail.', risk: 0 },
+    { payers: ['ngs','noridian','medical','anthem'], sev: 'WARNING', code: 'CERT.PD', title: 'F2F encounter note expires in 6 days relative to recert', desc: 'Not blocking. Next recert cycle should be scheduled before 2026-04-21.', risk: 0 },
+    { payers: ['medical'], sev: 'BLOCKING', code: 'TAR.MC', cite: 'Medi-Cal Provider Manual §30-1', title: 'Treatment Authorization Request (TAR) number missing', desc: 'Medi-Cal FFS requires an approved TAR (Form 50-1) for HH visits beyond 3-visit/day threshold. Reference number goes in REF*G1 segment.', risk: 42, diff: { loop: 'Loop 2300 REF segment', lines: [['ctx','CLM*HH-2026-00418*2175.40***32&gt;&gt;1*Y*A*Y*Y~'],['remove','- <span class="hl-bad">(REF*G1 missing)</span>'],['add','+ REF*G1*<span class="hl-good">TAR-2026-4418-CA</span>~']] } },
+    { payers: ['medical','anthem'], sev: 'BLOCKING', code: 'MC.APL-26-004', title: 'Legacy county-code field deprecated per DHCS APL 26-004', desc: 'Effective 2026-04-01, DHCS no longer accepts legacy county-code in REF*9A. New format requires county FIPS in REF*LU. Anthem Medi-Cal inherits this rule (per Anthem Bulletin 26-Q2).', risk: 18 },
+    { payers: ['noridian'], sev: 'BLOCKING', code: 'NOR.MSP', cite: 'Noridian Bulletin NJE-26-003', title: 'Medicare Secondary Payer (MSP) questionnaire record missing', desc: 'Noridian J-E requires MSP questionnaire record on all HH claims starting 2026-03-15. Value code 44 or occurrence code 24 absent.', risk: 14 },
+    { payers: ['anthem'], sev: 'BLOCKING', code: 'ANTHEM.PA', cite: 'Anthem Provider Bulletin 26-Q2', title: 'Prior authorization reference number required in REF*G3', desc: 'Anthem Medi-Cal expanded PA requirements for HH visits &gt; 30 days (effective 2026-04-01). Must carry approved PA in REF*G3 or Anthem returns CARC 197.', risk: 36 }
+  ];
+  return all.filter(f => f.payers.includes(state.payer));
+}
+
+/* ============================================================
+   SURFACE: BATCH (PM-5)
+   ============================================================ */
+function renderBatch() {
+  const sess = BATCH_SESSION;
+  const cursor = state.batchCursor;
+  const card = sess.claims[cursor];
+  const approved = state.batchApproved.size;
+  const skipped = state.batchSkipped.size;
+  const pending = sess.total - approved - skipped;
+  const recoverable = Array.from(state.batchApproved).reduce((a, id) => {
+    const c = sess.claims.find(x => x.id === id);
+    return a + (c?.billed || 0);
+  }, 0);
+  const progressPct = ((approved + skipped) / sess.total) * 100;
+
+  return `
+    <div class="max-w-[1440px] mx-auto px-6 py-6">
+      <div class="flex items-end justify-between mb-5 flex-wrap gap-3">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">Batch Correction</h2>
+          <p class="text-sm text-slate-500 dark:text-zinc-400 mt-0.5">Session ${esc(sess.id)} · opened ${esc(sess.openedAt)} by ${esc(sess.openedBy)}</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-200 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800 focus-ring">Keyboard shortcuts <span class="kbd ml-1">?</span></button>
+          <button class="px-3 py-1.5 text-xs font-semibold rounded-md bg-teal-600 hover:bg-teal-700 text-white focus-ring" id="batch-submit">Submit session <span class="kbd ml-1" style="background:transparent;color:white;border-color:rgba(255,255,255,0.3)">Ctrl ↵</span></button>
+        </div>
+      </div>
+
+      <!-- Progress summary -->
+      <div class="bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 p-4 mb-4 card-shadow">
+        <div class="flex items-center justify-between mb-2 text-sm">
+          <div class="flex items-center gap-4">
+            <span class="font-semibold">${cursor + 1} / ${sess.total}</span>
+            <span class="text-emerald-700 dark:text-emerald-400 font-semibold">${approved} approved</span>
+            <span class="text-amber-700 dark:text-amber-400 font-semibold">${skipped} skipped</span>
+            <span class="text-slate-500 dark:text-zinc-400">${pending} pending</span>
+          </div>
+          <div class="text-sm">
+            <span class="text-slate-500 dark:text-zinc-400">Est. recoverable:</span>
+            <span class="font-bold text-emerald-700 dark:text-emerald-400">${fmtUSD(recoverable, true)}</span>
+          </div>
+        </div>
+        <div class="h-1.5 bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+          <div class="h-full bg-teal-500 transition-all" style="width: ${progressPct}%"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-12 gap-4">
+        <!-- Left: card stack -->
+        <div class="col-span-12 lg:col-span-3 bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 overflow-hidden">
+          <div class="px-3 py-2 border-b border-slate-200 dark:border-zinc-800 text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400">Queue</div>
+          <div class="max-h-[560px] overflow-y-auto scroll-fade divide-y divide-slate-100 dark:divide-zinc-800">
+            ${sess.claims.map((c, i) => {
+              const isActive = i === cursor;
+              const isApproved = state.batchApproved.has(c.id);
+              const isSkipped = state.batchSkipped.has(c.id);
+              const tone = isApproved ? 'emerald' : isSkipped ? 'amber' : 'slate';
+              const status = isApproved ? '✓' : isSkipped ? '↳' : '·';
+              return `
+                <button data-cursor="${i}" class="batch-row w-full text-left px-3 py-2 ${isActive ? 'bg-teal-50 dark:bg-teal-900/20' : 'hover-row'} focus-ring">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="mono text-[10px] ${isActive ? 'text-teal-700 dark:text-teal-300 font-bold' : 'text-slate-500 dark:text-zinc-400'}">${esc(c.id)}</span>
+                    <span class="w-4 h-4 rounded-full text-[10px] flex items-center justify-center font-bold ${TONE_CLASSES[tone]} border">${status}</span>
+                  </div>
+                  <div class="flex items-center justify-between mt-0.5">
+                    <span class="text-[10.5px] text-slate-600 dark:text-zinc-300">${esc(c.carc)} · ${esc(c.payer)}</span>
+                    <span class="mono text-[10.5px] font-semibold">${fmtUSD(c.billed, true)}</span>
+                  </div>
+                </button>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Right: current card -->
+        <div class="col-span-12 lg:col-span-9">
+          ${renderBatchCard(card, cursor, sess.total)}
+        </div>
+      </div>
+
+      <!-- Keyboard hint row -->
+      <div class="mt-4 flex items-center justify-center gap-3 text-[11px] text-slate-500 dark:text-zinc-400">
+        <span class="flex items-center gap-1"><span class="kbd">a</span> approve</span>
+        <span class="flex items-center gap-1"><span class="kbd">s</span> skip</span>
+        <span class="flex items-center gap-1"><span class="kbd">e</span> edit</span>
+        <span class="flex items-center gap-1"><span class="kbd">d</span> drawer</span>
+        <span class="flex items-center gap-1"><span class="kbd">j</span>/<span class="kbd">k</span> next/prev</span>
+        <span class="flex items-center gap-1"><span class="kbd">Esc</span> exit session</span>
+      </div>
+    </div>`;
+}
+
+function renderBatchCard(c, cursor, total) {
+  if (!c) return `<div class="bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 p-12 text-center text-slate-500">Session complete.</div>`;
+  const unsupported = c.unsupported;
+  return `
+    <div class="bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 overflow-hidden card-shadow fade-in">
+      <div class="px-5 py-3 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <span class="mono text-sm font-semibold">${esc(c.id)}</span>
+          <span class="text-sm text-slate-500 dark:text-zinc-400">${esc(c.payer)} · ${esc(c.carc)}</span>
+          <span class="text-sm font-bold text-slate-700 dark:text-zinc-200">${fmtUSD(c.billed)}</span>
+          ${pill('slate', c.age + 'd old', 'mono')}
+        </div>
+        <span class="text-[11px] text-slate-500 dark:text-zinc-400">Card ${cursor + 1} of ${total}</span>
+      </div>
+
+      ${unsupported ? `
+        <div class="p-5 bg-amber-50 dark:bg-amber-900/20 border-b border-amber-200 dark:border-amber-800">
+          <div class="flex items-start gap-3">
+            <svg class="w-5 h-5 text-amber-600 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg>
+            <div>
+              <div class="font-semibold text-amber-900 dark:text-amber-200">Unsupported CARC — ${esc(c.carc)}</div>
+              <div class="text-xs text-amber-800 dark:text-amber-300 mt-1">This denial code is not auto-remediable. Move to In Review for human analysis.</div>
+            </div>
+          </div>
+        </div>
+      ` : `
+        <div class="p-5 space-y-4">
+          <div>
+            <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400 mb-1">Remediator suggestion</div>
+            <div class="text-sm text-slate-800 dark:text-zinc-200">${esc(c.fix)}</div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400 mb-1">Before</div>
+              <div class="bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg p-3">
+                <div class="mono text-[11px] text-red-900 dark:text-red-200">${esc(c.before)}</div>
+              </div>
+            </div>
+            <div>
+              <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400 mb-1">After</div>
+              <div class="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3">
+                <div class="mono text-[11px] text-emerald-900 dark:text-emerald-200">${esc(c.after)}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `}
+
+      <div class="px-5 py-3 border-t border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950/50 flex items-center gap-2">
+        <button id="batch-approve" class="px-4 py-2 text-sm font-semibold rounded-md bg-teal-600 hover:bg-teal-700 text-white disabled:bg-slate-300 disabled:cursor-not-allowed flex items-center gap-2 focus-ring" ${unsupported ? 'disabled' : ''}>
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          Approve <span class="kbd" style="background:transparent;color:white;border-color:rgba(255,255,255,0.3)">a</span>
+        </button>
+        <button id="batch-skip" class="px-4 py-2 text-sm font-semibold rounded-md border border-slate-200 dark:border-zinc-700 hover:bg-white dark:hover:bg-zinc-800 focus-ring">Skip <span class="kbd">s</span></button>
+        <button class="px-4 py-2 text-sm font-semibold rounded-md border border-slate-200 dark:border-zinc-700 hover:bg-white dark:hover:bg-zinc-800 focus-ring">Edit <span class="kbd">e</span></button>
+        <button class="px-4 py-2 text-sm font-semibold rounded-md border border-slate-200 dark:border-zinc-700 hover:bg-white dark:hover:bg-zinc-800 focus-ring">Open drawer <span class="kbd">d</span></button>
+        <div class="flex-1"></div>
+        <button id="batch-prev" class="p-2 rounded-md border border-slate-200 dark:border-zinc-700 hover:bg-white dark:hover:bg-zinc-800 focus-ring" aria-label="Previous">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button id="batch-next" class="p-2 rounded-md border border-slate-200 dark:border-zinc-700 hover:bg-white dark:hover:bg-zinc-800 focus-ring" aria-label="Next">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+   SURFACE: DASHBOARD (PM-6)
+   ============================================================ */
+function renderDashboard() {
+  const kpis = DASH.kpis;
+  const burn = DASH.burndown;
+  const maxBurn = Math.max(...burn.map(d => d.new_denial + d.in_review + d.corrected + d.resubmitted + d.paid));
+
+  return `
+    <div class="max-w-[1440px] mx-auto px-6 py-6">
+      <div class="flex items-end justify-between mb-5 flex-wrap gap-3">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">Operational Dashboard</h2>
+          <p class="text-sm text-slate-500 dark:text-zinc-400 mt-0.5">Denial recovery, clean-claim rate, and batch ROI across your tenant.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="bg-white dark:bg-zinc-900 rounded-md border border-slate-200 dark:border-zinc-700 flex text-xs">
+            ${['7d','30d','MTD','Custom'].map((r,i) => `<button class="${i===1?'bg-teal-50 dark:bg-teal-900/30 text-teal-800 dark:text-teal-200 font-semibold':'text-slate-600 dark:text-zinc-400'} px-3 py-1.5 focus-ring">${r}</button>`).join('')}
+          </div>
+          <button class="px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-200 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-1 focus-ring">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export CSV
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI tiles -->
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="flex items-start justify-between">
+            <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">$ Recovered (7d)</div>
+            <div class="w-16 h-6 text-teal-500">${sparkline(kpis.recovered7d.spark)}</div>
+          </div>
+          <div class="flex items-baseline gap-2 mt-2">
+            <span class="text-2xl font-bold">${fmtUSD(kpis.recovered7d.value * 100, true)}</span>
+            ${fmtDelta(kpis.recovered7d.delta)}
+          </div>
+          <div class="text-[10px] text-slate-400 dark:text-zinc-500 mt-0.5">vs. prior 7 days</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="flex items-start justify-between">
+            <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Clean-Claim Rate</div>
+            <div class="w-16 h-6 text-emerald-500">${sparkline(kpis.cleanRate.spark, 80, 24, 'rgb(16 185 129)')}</div>
+          </div>
+          <div class="flex items-baseline gap-2 mt-2">
+            <span class="text-2xl font-bold">${fmtPct(kpis.cleanRate.value)}</span>
+            ${fmtDelta(kpis.cleanRate.delta)}
+          </div>
+          <div class="text-[10px] text-slate-400 dark:text-zinc-500 mt-0.5">first-pass approval</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="flex items-start justify-between">
+            <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Denial Backlog</div>
+            <div class="w-16 h-6 text-amber-500">${sparkline(kpis.denialBacklog.spark, 80, 24, 'rgb(245 158 11)')}</div>
+          </div>
+          <div class="flex items-baseline gap-2 mt-2">
+            <span class="text-2xl font-bold">${kpis.denialBacklog.value}</span>
+            ${fmtDelta(kpis.denialBacklog.delta)}
+          </div>
+          <div class="text-[10px] text-slate-400 dark:text-zinc-500 mt-0.5">unresolved</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="flex items-start justify-between">
+            <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Avg Days to Recovery</div>
+            <div class="w-16 h-6 text-sky-500">${sparkline(kpis.avgDays.spark, 80, 24, 'rgb(14 165 233)')}</div>
+          </div>
+          <div class="flex items-baseline gap-2 mt-2">
+            <span class="text-2xl font-bold">${kpis.avgDays.value}d</span>
+            ${fmtDelta(kpis.avgDays.delta)}
+          </div>
+          <div class="text-[10px] text-slate-400 dark:text-zinc-500 mt-0.5">denial → paid</div>
+        </div>
+      </div>
+
+      <!-- Burndown + Top reasons -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+        <div class="lg:col-span-2 bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <div class="font-semibold text-sm">Denial Burndown</div>
+              <div class="text-[11px] text-slate-500 dark:text-zinc-400">Pipeline state mix, last 12 days</div>
+            </div>
+            <div class="flex items-center gap-2 text-[10px]">
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-red-400"></span> New</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-amber-400"></span> Review</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-indigo-400"></span> Corrected</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-sky-400"></span> Resubmitted</span>
+              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-emerald-500"></span> Paid</span>
+            </div>
+          </div>
+          <div class="flex items-end gap-1 h-48">
+            ${burn.map(d => {
+              const total = d.new_denial + d.in_review + d.corrected + d.resubmitted + d.paid;
+              const h = (total / maxBurn) * 180;
+              const seg = (v) => (v / total) * h;
+              return `
+                <div class="flex-1 flex flex-col justify-end items-center gap-0.5 group cursor-pointer">
+                  <div class="w-full flex flex-col" style="height: ${h}px;">
+                    <div class="w-full burn-bar bg-red-400" style="height: ${seg(d.new_denial)}px"></div>
+                    <div class="w-full burn-bar bg-amber-400" style="height: ${seg(d.in_review)}px"></div>
+                    <div class="w-full burn-bar bg-indigo-400" style="height: ${seg(d.corrected)}px"></div>
+                    <div class="w-full burn-bar bg-sky-400" style="height: ${seg(d.resubmitted)}px"></div>
+                    <div class="w-full burn-bar bg-emerald-500" style="height: ${seg(d.paid)}px"></div>
+                  </div>
+                  <div class="text-[9px] text-slate-400 mono rotate-45 origin-left translate-y-3 mt-1">${d.d}</div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="font-semibold text-sm mb-3">Top 5 Denial Reasons</div>
+          <div class="space-y-2">
+            ${DASH.topReasons.map(r => {
+              const maxCount = Math.max(...DASH.topReasons.map(x => x.count));
+              return `
+                <div>
+                  <div class="flex items-center justify-between text-xs mb-0.5">
+                    <span class="mono font-semibold">${esc(r.code)}</span>
+                    <span class="text-slate-500 dark:text-zinc-400">${r.count} · ${fmtUSD(r.impact * 100, true)}</span>
+                  </div>
+                  <div class="h-1.5 bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                    <div class="h-full bg-teal-500" style="width: ${(r.count / maxCount) * 100}%"></div>
+                  </div>
+                </div>`;
+            }).join('')}
+          </div>
+        </div>
+      </div>
+
+      <!-- Batch ROI + Leaderboard -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl border border-slate-200 dark:border-zinc-800 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+            <div class="font-semibold text-sm">Batch Session ROI</div>
+            <span class="text-[11px] text-slate-500 dark:text-zinc-400">Last 5 sessions</span>
+          </div>
+          <table class="w-full dense text-sm">
+            <thead class="bg-slate-50 dark:bg-zinc-950/50 text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+              <tr><th class="text-left">Session</th><th class="text-left">Opened by</th><th class="text-right">Claims</th><th class="text-right">Approved</th><th class="text-right">Recovered</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-zinc-800">
+              ${DASH.batchRoi.map(s => `
+                <tr class="hover-row">
+                  <td class="mono text-[11px]">${esc(s.sid)}</td>
+                  <td>${esc(s.by)}</td>
+                  <td class="text-right">${s.claims}</td>
+                  <td class="text-right text-emerald-700 dark:text-emerald-400 font-semibold">${s.approved}</td>
+                  <td class="text-right mono font-bold">${fmtUSD(s.recovered * 100, true)}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl border border-slate-200 dark:border-zinc-800 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+            <div class="font-semibold text-sm">Biller Leaderboard</div>
+            <span class="text-[11px] text-slate-500 dark:text-zinc-400">${state.role === 'admin' ? '7d · admin view' : '7d · anonymized peers'}</span>
+          </div>
+          <table class="w-full dense text-sm">
+            <thead class="bg-slate-50 dark:bg-zinc-950/50 text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+              <tr><th class="text-left">Biller</th><th class="text-right">Claims</th><th class="text-right">Recovered</th><th class="text-left w-28">Trend</th></tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-zinc-800">
+              ${DASH.leaderboard.map((l, i) => {
+                const displayName = state.role === 'admin' ? l.name : (l.userId === 'u1' ? l.name : `Biller ${String.fromCharCode(65 + i)}`);
+                return `
+                  <tr class="hover-row">
+                    <td class="font-semibold">${esc(displayName)}</td>
+                    <td class="text-right">${l.claims}</td>
+                    <td class="text-right mono font-bold text-emerald-700 dark:text-emerald-400">${fmtUSD(l.recovered * 100, true)}</td>
+                    <td class="w-28 h-6 text-teal-500">${sparkline(l.spark)}</td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+   SURFACE: RESUBMISSIONS (PM-7)
+   ============================================================ */
+function renderResubmissions() {
+  const inFlight = RESUBMISSIONS.filter(r => !['paid','final_denial'].includes(r.state));
+  const needReview = RESUBMISSIONS.filter(r => ['rejected','needs_review'].includes(r.state));
+  const aged = RESUBMISSIONS.filter(r => r.age > 14);
+
+  return `
+    <div class="max-w-[1440px] mx-auto px-6 py-6">
+      <div class="flex items-end justify-between mb-5 flex-wrap gap-3">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">Resubmissions</h2>
+          <p class="text-sm text-slate-500 dark:text-zinc-400 mt-0.5">Close-loop tracking for every claim out to the clearinghouse.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-200 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800 flex items-center gap-1 focus-ring">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M1 4v6h6M23 20v-6h-6"/><path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4-4.64 4.36A9 9 0 0 1 3.51 15"/></svg>
+            Poll now
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI row -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">In flight</div>
+          <div class="text-xl font-bold mt-0.5">${inFlight.length}</div>
+          <div class="text-[10px] text-slate-400">Awaiting 835 / 277CA</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Need review</div>
+          <div class="text-xl font-bold mt-0.5 text-red-700 dark:text-red-400">${needReview.length}</div>
+          <div class="text-[10px] text-slate-400">Rejected or flagged</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Aged &gt;14d</div>
+          <div class="text-xl font-bold mt-0.5 text-amber-700 dark:text-amber-400">${aged.length}</div>
+          <div class="text-[10px] text-slate-400">Near appeal cliff</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Total billed</div>
+          <div class="text-xl font-bold mt-0.5">${fmtUSD(RESUBMISSIONS.reduce((a,r)=>a+r.billed,0), true)}</div>
+          <div class="text-[10px] text-slate-400">Across all rows</div>
+        </div>
+      </div>
+
+      <!-- State machine -->
+      <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800 mb-4">
+        <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400 mb-3">Resubmission state machine</div>
+        <div class="flex items-center gap-1 overflow-x-auto">
+          ${[['queued','slate'],['submitted','sky'],['acknowledged','indigo'],['paid','emerald']].map((s, i, arr) => `
+            <div class="flex items-center gap-1 shrink-0">
+              ${pill(s[1], s[0].charAt(0).toUpperCase() + s[0].slice(1))}
+              ${i < arr.length - 1 ? '<svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>' : ''}
+            </div>`).join('')}
+          <span class="text-slate-400 dark:text-zinc-500 mx-2">|</span>
+          ${pill('red', 'Rejected')}
+          <span class="text-xs text-slate-400">→ reopen PM-5 drawer</span>
+          <span class="text-slate-400 dark:text-zinc-500 mx-2">|</span>
+          ${pill('zinc', 'Final Denial')}
+          <span class="text-xs text-slate-400">→ PM-8 appeal</span>
+        </div>
+      </div>
+
+      <!-- Aging heatmap -->
+      <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800 mb-4">
+        <div class="flex items-center justify-between mb-3">
+          <div class="font-semibold text-sm">Aging Heatmap</div>
+          <div class="flex items-center gap-2 text-[10px] text-slate-500 dark:text-zinc-400">
+            <span class="w-2 h-2 bg-emerald-300 rounded-sm"></span><span>0-7d</span>
+            <span class="w-2 h-2 bg-amber-300 rounded-sm"></span><span>8-14d</span>
+            <span class="w-2 h-2 bg-red-400 rounded-sm"></span><span>15d+</span>
+          </div>
+        </div>
+        <div class="grid grid-cols-12 gap-1">
+          ${Array.from({length: 24}, (_, i) => {
+            const ages = RESUBMISSIONS.map(r => r.age);
+            const v = ages[i % ages.length] || 0;
+            const color = v > 14 ? 'bg-red-400' : v > 7 ? 'bg-amber-300' : 'bg-emerald-300';
+            return `<div class="h-6 rounded-sm ${color} opacity-${Math.min(100, 40 + v * 3)}" title="${v}d"></div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 overflow-hidden card-shadow">
+        <table class="w-full dense">
+          <thead class="bg-slate-50 dark:bg-zinc-950/50 text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 border-b border-slate-200 dark:border-zinc-800">
+            <tr>
+              <th class="text-left">Resub ID</th>
+              <th class="text-left">Claim</th>
+              <th class="text-left">Payer</th>
+              <th class="text-left">CARC</th>
+              <th class="text-right">Billed</th>
+              <th class="text-left">State</th>
+              <th class="text-left">Age</th>
+              <th class="text-left">Adapter</th>
+              <th class="text-left">Last status</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-zinc-800">
+            ${RESUBMISSIONS.map(r => {
+              const st = RESUB_STATE[r.state];
+              const ageTone = r.age > 14 ? 'red' : r.age > 7 ? 'amber' : 'slate';
+              return `
+                <tr class="hover-row cursor-pointer">
+                  <td class="mono text-[11px] font-semibold">${esc(r.id)}</td>
+                  <td class="mono text-[11px] text-slate-600 dark:text-zinc-300">${esc(r.claimId)}</td>
+                  <td>${esc(r.payer)}</td>
+                  <td class="mono text-[11px]">${esc(r.carc)}</td>
+                  <td class="text-right mono font-semibold">${fmtUSD(r.billed)}</td>
+                  <td>${pill(st.tone, st.label)}</td>
+                  <td>${pill(ageTone, r.age + 'd', 'mono')}</td>
+                  <td class="mono text-[10px] text-slate-500">${esc(r.adapter)}</td>
+                  <td class="text-[11px] text-slate-500 dark:text-zinc-400 mono">${esc(r.lastStatusAt)}</td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+   SURFACE: RULES (PM-9)
+   ============================================================ */
+function renderRules() {
+  const drawer = state.ruleDrawerId ? RULES.find(r => r.id === state.ruleDrawerId) : null;
+  return `
+    <div class="max-w-[1440px] mx-auto px-6 py-6">
+      <div class="flex items-end justify-between mb-5 flex-wrap gap-3">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">Rule Library</h2>
+          <p class="text-sm text-slate-500 dark:text-zinc-400 mt-0.5">6 CARC rules shipped with the remediation engine · per-tenant overrides · synthetic test harness.</p>
+        </div>
+        <div class="text-[11px] text-slate-500 dark:text-zinc-400 bg-slate-100 dark:bg-zinc-800 rounded-md px-3 py-1.5 flex items-center gap-2">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+          Engine: <span class="mono font-semibold">src/lib/denial-remediator/engine.ts</span>
+        </div>
+      </div>
+
+      <!-- KPI row -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Active rules</div>
+          <div class="text-xl font-bold mt-0.5 text-emerald-700 dark:text-emerald-400">${RULES.filter(r=>r.status==='active').length} / ${RULES.length}</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Fires 7d</div>
+          <div class="text-xl font-bold mt-0.5">${RULES.reduce((a,r)=>a+r.fires7d,0)}</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">$ impact 7d</div>
+          <div class="text-xl font-bold mt-0.5 text-emerald-700 dark:text-emerald-400">${fmtUSD(RULES.reduce((a,r)=>a+r.impact7d,0)*100, true)}</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Tenant overrides</div>
+          <div class="text-xl font-bold mt-0.5">1</div>
+          <div class="text-[10px] text-slate-400">CO-151 disabled</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- Rule cards -->
+        <div class="lg:col-span-${drawer ? '2' : '3'} grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          ${RULES.map(r => {
+            const statusTone = r.status === 'active' ? 'emerald' : 'slate';
+            const active = state.ruleDrawerId === r.id;
+            return `
+              <button data-rule="${r.id}" class="rule-card text-left bg-white dark:bg-zinc-900 rounded-xl border ${active ? 'border-teal-500 ring-2 ring-teal-200 dark:ring-teal-800' : 'border-slate-200 dark:border-zinc-800'} p-4 hover-row card-shadow focus-ring">
+                <div class="flex items-center justify-between mb-2">
+                  <span class="mono text-xs font-bold text-slate-700 dark:text-zinc-200">${esc(r.carc)}</span>
+                  ${pill(statusTone, r.status)}
+                </div>
+                <div class="font-semibold text-sm mb-1">${esc(r.name)}</div>
+                <div class="text-[11px] text-slate-500 dark:text-zinc-400 mb-3 line-clamp-2">${esc(r.desc.slice(0, 90))}…</div>
+                <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-zinc-400 pt-2 border-t border-slate-100 dark:border-zinc-800">
+                  <span>${r.fires7d} fires · <span class="font-semibold text-emerald-700 dark:text-emerald-400">${fmtUSD(r.impact7d*100, true)}</span></span>
+                  <span class="mono text-[10px]">v${r.version}</span>
+                </div>
+                <div class="mt-2 h-4 text-teal-500">${sparkline(Array.from({length: 7}, (_, i) => Math.max(0, r.fires7d * 0.8 + Math.sin(i) * r.fires7d * 0.15)))}</div>
+              </button>`;
+          }).join('')}
+        </div>
+
+        <!-- Detail drawer -->
+        ${drawer ? renderRuleDrawer(drawer) : ''}
+      </div>
+    </div>`;
+}
+
+function renderRuleDrawer(r) {
+  return `
+    <div class="lg:col-span-1 bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 overflow-hidden card-shadow sticky top-0 h-fit">
+      <div class="px-4 py-3 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="mono text-sm font-bold">${esc(r.carc)}</span>
+          ${pill(r.status === 'active' ? 'emerald' : 'slate', r.status)}
+        </div>
+        <button onclick="state.ruleDrawerId = null; render();" class="p-1 text-slate-500 hover:text-slate-700 focus-ring">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="flex border-b border-slate-200 dark:border-zinc-800 text-xs">
+        ${['spec','harness','stats'].map(t => `<button data-ruletab="${t}" class="ruletab flex-1 px-3 py-2 font-semibold focus-ring ${state.ruleTab === t ? 'border-b-2 border-teal-500 text-teal-700 dark:text-teal-300' : 'text-slate-500 dark:text-zinc-400'}">${t === 'spec' ? 'Spec' : t === 'harness' ? 'Test harness' : 'Stats'}</button>`).join('')}
+      </div>
+      <div class="p-4 text-sm space-y-3">
+        ${state.ruleTab === 'spec' ? `
+          <div>
+            <div class="font-semibold">${esc(r.name)}</div>
+            <div class="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">v${esc(r.version)} · last modified ${esc(r.lastMod)}</div>
+          </div>
+          <p class="text-xs text-slate-600 dark:text-zinc-300">${esc(r.desc)}</p>
+          <div>
+            <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400 mb-1">Fixtures</div>
+            <div class="mono text-[11px] bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg p-2">${r.fixtures} synthetic fixtures in <span class="font-semibold">src/db/fixtures/denial-remediator/</span></div>
+          </div>
+          <div class="pt-3 border-t border-slate-200 dark:border-zinc-800">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-sm font-semibold">Tenant override</span>
+              <label class="inline-flex items-center cursor-pointer">
+                <input type="checkbox" ${r.status === 'active' ? 'checked' : ''} class="sr-only peer">
+                <div class="relative w-9 h-5 bg-slate-200 dark:bg-zinc-700 rounded-full peer peer-checked:bg-teal-500 peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all"></div>
+              </label>
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-zinc-400">${r.status === 'active' ? 'Enabled for this tenant' : 'Disabled — reason: "conservative payer-CPT mapping pending review"'}</div>
+          </div>
+        ` : state.ruleTab === 'harness' ? `
+          <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400">Pick fixture</div>
+          <select class="w-full text-xs bg-slate-100 dark:bg-zinc-800 rounded-md px-2 py-1.5 focus-ring">
+            ${Array.from({length: r.fixtures}, (_, i) => `<option>syn-${r.id}-${String(i+1).padStart(3,'0')}</option>`).join('')}
+          </select>
+          <button class="w-full px-3 py-2 text-sm font-semibold rounded-md bg-teal-600 hover:bg-teal-700 text-white focus-ring">Run rule</button>
+          <div class="bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg p-3 text-[11px]">
+            <div class="font-semibold text-emerald-700 dark:text-emerald-400 mb-1">Result: remediated</div>
+            <div class="mono">appliedFixes: [{<br>&nbsp;&nbsp;lineIndex: 1,<br>&nbsp;&nbsp;modifierAdd: "-59"<br>}]</div>
+          </div>
+        ` : `
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-slate-50 dark:bg-zinc-950 rounded-lg p-3 border border-slate-200 dark:border-zinc-800">
+              <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400">Fires 7d</div>
+              <div class="text-lg font-bold">${r.fires7d}</div>
+            </div>
+            <div class="bg-slate-50 dark:bg-zinc-950 rounded-lg p-3 border border-slate-200 dark:border-zinc-800">
+              <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400">$ impact</div>
+              <div class="text-lg font-bold text-emerald-700 dark:text-emerald-400">${fmtUSD(r.impact7d * 100, true)}</div>
+            </div>
+          </div>
+          <div class="h-10 text-teal-500">${sparkline(Array.from({length: 14}, (_, i) => r.fires7d * (0.5 + Math.abs(Math.sin(i)) * 0.5)))}</div>
+        `}
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+   SURFACE: INTEGRATIONS (PM-10a + PM-11a/b)
+   ============================================================ */
+function renderIntegrations() {
+  const drawer = state.integrationDrawerId ? INTEGRATIONS.find(i => i.id === state.integrationDrawerId) : null;
+
+  return `
+    <div class="max-w-[1440px] mx-auto px-6 py-6">
+      <div class="flex items-end justify-between mb-5 flex-wrap gap-3">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">Integrations</h2>
+          <p class="text-sm text-slate-500 dark:text-zinc-400 mt-0.5">Clearinghouse + appeal-channel adapters · AES-GCM secrets vault · liveness probes.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="px-3 py-1.5 text-xs font-semibold rounded-md bg-teal-600 hover:bg-teal-700 text-white flex items-center gap-1 focus-ring">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            New integration
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI row -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Total adapters</div>
+          <div class="text-xl font-bold mt-0.5">${INTEGRATIONS.length}</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Ready</div>
+          <div class="text-xl font-bold mt-0.5 text-emerald-700 dark:text-emerald-400">${INTEGRATIONS.filter(i => i.capability === 'ready').length}</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Degraded</div>
+          <div class="text-xl font-bold mt-0.5 text-amber-700 dark:text-amber-400">${INTEGRATIONS.filter(i => i.status === 'degraded').length}</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Placeholder</div>
+          <div class="text-xl font-bold mt-0.5 text-slate-600 dark:text-zinc-400">${INTEGRATIONS.filter(i => i.capability === 'placeholder').length}</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 ${drawer ? 'lg:grid-cols-5' : ''} gap-4">
+        <!-- Table -->
+        <div class="${drawer ? 'lg:col-span-3' : ''} bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 overflow-hidden card-shadow">
+          <table class="w-full dense">
+            <thead class="bg-slate-50 dark:bg-zinc-950/50 text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 border-b border-slate-200 dark:border-zinc-800">
+              <tr>
+                <th class="text-left">Adapter</th>
+                <th class="text-left">Domain</th>
+                <th class="text-left">Capability</th>
+                <th class="text-left">Status</th>
+                <th class="text-left">Mode</th>
+                <th class="text-left">Version</th>
+                <th class="text-left">Last probe</th>
+                <th class="text-left">Default</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100 dark:divide-zinc-800">
+              ${INTEGRATIONS.map(i => {
+                const cap = CAPABILITY_BADGE[i.capability];
+                const h = HEALTH_BADGE[i.status];
+                const active = state.integrationDrawerId === i.id;
+                return `
+                  <tr data-integration="${i.id}" class="hover-row cursor-pointer ${active ? 'bg-teal-50 dark:bg-teal-900/20' : ''}">
+                    <td>
+                      <div class="font-semibold">${esc(i.label)}</div>
+                      <div class="mono text-[10px] text-slate-500">${esc(i.adapter)}</div>
+                    </td>
+                    <td class="text-[11px]">${i.domain === 'clearinghouse' ? 'Clearinghouse' : 'Appeal Channel'}</td>
+                    <td>${pill(cap.tone, cap.label)}</td>
+                    <td>${pill(h.tone, h.label)}</td>
+                    <td class="mono text-[10px]">${i.mode === 'live' ? '<span class="text-emerald-700 dark:text-emerald-400 font-semibold">LIVE</span>' : i.mode === 'cassette' ? '<span class="text-amber-700 dark:text-amber-400 font-semibold">CASSETTE</span>' : '<span class="text-slate-500">MANUAL</span>'}</td>
+                    <td class="mono text-[11px]">${esc(i.version)}</td>
+                    <td class="text-[11px] text-slate-500 dark:text-zinc-400 mono">${esc(i.lastProbe)}</td>
+                    <td>${i.pinnedDefault ? pill('teal', 'Default') : '<span class="text-slate-300 dark:text-zinc-600">—</span>'}</td>
+                  </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+
+        ${drawer ? renderIntegrationDrawer(drawer) : ''}
+      </div>
+    </div>`;
+}
+
+function renderIntegrationDrawer(i) {
+  const tabs = [['overview','Overview'],['credentials','Credentials'],['health','Health'],['fixture','Fixture Test']];
+  return `
+    <div class="lg:col-span-2 bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 overflow-hidden card-shadow sticky top-0 h-fit">
+      <div class="px-4 py-3 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="font-semibold text-sm truncate">${esc(i.label)}</span>
+          <span class="mono text-[10px] text-slate-500">${esc(i.adapter)}</span>
+        </div>
+        <button onclick="state.integrationDrawerId = null; render();" class="p-1 text-slate-500 hover:text-slate-700 focus-ring">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="flex border-b border-slate-200 dark:border-zinc-800 text-xs">
+        ${tabs.map(t => `<button data-inttab="${t[0]}" class="inttab flex-1 px-3 py-2 font-semibold focus-ring ${state.integrationTab === t[0] ? 'border-b-2 border-teal-500 text-teal-700 dark:text-teal-300' : 'text-slate-500 dark:text-zinc-400'}">${t[1]}</button>`).join('')}
+      </div>
+      <div class="p-4 text-sm space-y-3">
+        ${state.integrationTab === 'overview' ? `
+          <div class="grid grid-cols-2 gap-2 text-[11px]">
+            <div><span class="text-slate-500 dark:text-zinc-400">Domain</span><div class="font-semibold">${esc(i.domain)}</div></div>
+            <div><span class="text-slate-500 dark:text-zinc-400">Version</span><div class="mono font-semibold">${esc(i.version)}</div></div>
+            <div><span class="text-slate-500 dark:text-zinc-400">Mode</span><div class="font-semibold">${esc(i.mode)}</div></div>
+            <div><span class="text-slate-500 dark:text-zinc-400">Payers</span><div class="font-semibold">${esc(i.payers.join(', '))}</div></div>
+          </div>
+          <p class="text-xs text-slate-600 dark:text-zinc-300 pt-2 border-t border-slate-200 dark:border-zinc-800">Adapter contract: <span class="mono font-semibold">${i.domain === 'clearinghouse' ? 'ClearinghouseAdapter' : 'AppealChannelAdapter'}</span>. Exposes <span class="mono">submit()</span> / <span class="mono">poll()</span> / <span class="mono">probe()</span>.</p>
+        ` : state.integrationTab === 'credentials' ? `
+          <div class="space-y-2">
+            ${i.secretsCount > 0 ? Array.from({length: i.secretsCount}, (_, k) => `
+              <div class="flex items-center justify-between p-2 bg-slate-50 dark:bg-zinc-950 rounded-lg border border-slate-200 dark:border-zinc-800">
+                <div>
+                  <div class="mono text-[11px] font-semibold">${['api_key','client_secret','bearer_token'][k] || 'secret_' + (k+1)}</div>
+                  <div class="mono text-[10px] text-slate-500">sk_•••_a1b2 · last rotated 12d ago</div>
+                </div>
+                <button class="text-[11px] font-semibold text-teal-700 dark:text-teal-400 hover:underline focus-ring">Rotate</button>
+              </div>`).join('') : '<div class="text-[11px] text-slate-500 dark:text-zinc-400 italic">No credentials required · stub adapter</div>'}
+          </div>
+        ` : state.integrationTab === 'health' ? `
+          <div class="flex items-center gap-2">
+            ${pill(HEALTH_BADGE[i.status].tone, HEALTH_BADGE[i.status].label)}
+            <span class="text-[11px] text-slate-500 dark:text-zinc-400">Last probe ${esc(i.lastProbe)}</span>
+          </div>
+          <div class="bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg p-3 text-[11px] mono">
+            {<br>
+            &nbsp;&nbsp;ok: ${i.status === 'healthy' ? 'true' : 'false'},<br>
+            &nbsp;&nbsp;latencyMs: ${i.status === 'healthy' ? '187' : '—'},<br>
+            &nbsp;&nbsp;code: "${i.status === 'healthy' ? '200_ok' : i.status === 'degraded' ? 'rate_limited' : 'not_configured'}"<br>
+            }
+          </div>
+          <button class="w-full px-3 py-2 text-sm font-semibold rounded-md bg-teal-600 hover:bg-teal-700 text-white focus-ring">Run probe now</button>
+        ` : `
+          <div class="text-[11px] text-slate-500 dark:text-zinc-400">Replay a cassette fixture against this adapter to verify wire shape without PHI.</div>
+          <select class="w-full text-xs bg-slate-100 dark:bg-zinc-800 rounded-md px-2 py-1.5 focus-ring">
+            <option>cassette-${i.adapter.split('.')[0]}-001.json</option>
+            <option>cassette-${i.adapter.split('.')[0]}-002.json</option>
+            <option>cassette-${i.adapter.split('.')[0]}-003.json</option>
+          </select>
+          <button class="w-full px-3 py-2 text-sm font-semibold rounded-md bg-teal-600 hover:bg-teal-700 text-white focus-ring">Run fixture</button>
+          <div class="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-800 rounded-lg p-3 text-[11px]">
+            <div class="font-semibold text-emerald-800 dark:text-emerald-200">✓ 3 of 3 cassettes pass</div>
+            <div class="text-emerald-700 dark:text-emerald-300 mt-1">wire shape matches · TODO:pm13-real-auth markers flagged</div>
+          </div>
+        `}
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+   SURFACE: SETTINGS (PM-10b)
+   ============================================================ */
+function renderSettings() {
+  const tabs = [['flags','Feature Flags'],['users','Users & Invitations'],['branding','Branding'],['audit','Audit Log']];
+  const body = {
+    flags: renderSettingsFlags,
+    users: renderSettingsUsers,
+    branding: renderSettingsBranding,
+    audit: renderSettingsAudit
+  }[state.settingsTab]();
+
+  return `
+    <div class="max-w-[1440px] mx-auto px-6 py-6">
+      <div class="mb-5">
+        <h2 class="text-2xl font-bold tracking-tight">Settings</h2>
+        <p class="text-sm text-slate-500 dark:text-zinc-400 mt-0.5">Tenant-admin control plane · flag overrides, invitations, branding, audit.</p>
+      </div>
+      <div class="bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 overflow-hidden card-shadow">
+        <div class="flex border-b border-slate-200 dark:border-zinc-800 text-sm">
+          ${tabs.map(t => `<button data-settab="${t[0]}" class="settab px-4 py-3 font-semibold focus-ring ${state.settingsTab === t[0] ? 'border-b-2 border-teal-500 text-teal-700 dark:text-teal-300' : 'text-slate-500 dark:text-zinc-400'}">${t[1]}</button>`).join('')}
+        </div>
+        ${body}
+      </div>
+    </div>`;
+}
+
+function renderSettingsFlags() {
+  return `
+    <div class="p-4">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-sm text-slate-500 dark:text-zinc-400">Env defaults vs. tenant overrides · changes cached 60s · audit-logged</div>
+        <div class="text-[11px] flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>ON
+          <span class="w-2 h-2 rounded-full bg-slate-300 dark:bg-zinc-600"></span>OFF
+        </div>
+      </div>
+      <div class="overflow-x-auto">
+      <table class="w-full dense">
+        <thead class="bg-slate-50 dark:bg-zinc-950/50 text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+          <tr>
+            <th class="text-left">Flag</th>
+            <th class="text-left">PRD</th>
+            <th class="text-left">Env default</th>
+            <th class="text-left">Tenant override</th>
+            <th class="text-left">Effective</th>
+            <th class="text-left">Reason</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-zinc-800">
+          ${FLAGS.map(f => {
+            const eff = f.tenantOverride !== null ? f.tenantOverride : f.defaultEnv;
+            return `
+              <tr class="hover-row">
+                <td class="mono text-[11px] font-semibold">${esc(f.key)}</td>
+                <td class="text-[11px]"><span class="text-slate-500 dark:text-zinc-400">${esc(f.prd)}</span> · ${esc(f.label)}</td>
+                <td>${pill(f.defaultEnv ? 'emerald' : 'slate', f.defaultEnv ? 'ON' : 'OFF')}</td>
+                <td>${f.tenantOverride === null ? '<span class="text-slate-400 dark:text-zinc-500 text-[11px]">—</span>' : pill(f.tenantOverride ? 'emerald' : 'slate', f.tenantOverride ? 'ON' : 'OFF')}</td>
+                <td>${pill(eff ? 'teal' : 'zinc', eff ? 'ENABLED' : 'DISABLED')}</td>
+                <td class="text-[11px] text-slate-500 dark:text-zinc-400">${f.reason ? esc(f.reason) : '<span class="italic">—</span>'}</td>
+              </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+      </div>
+      <div class="mt-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-3 text-[11px] text-amber-800 dark:text-amber-200 flex items-start gap-2">
+        <svg class="w-4 h-4 mt-0.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg>
+        <div>Disabling an ON-default flag triggers <strong>DoubleConfirmDialog</strong> — type the flag key to confirm. Prevents accidental feature-kill.</div>
+      </div>
+    </div>`;
+}
+
+function renderSettingsUsers() {
+  return `
+    <div class="p-4">
+      <div class="flex items-center justify-between mb-3">
+        <div class="text-sm text-slate-500 dark:text-zinc-400">${USERS.length} users · ${USERS.filter(u => u.pendingInvite).length} pending invite</div>
+        <button class="px-3 py-1.5 text-xs font-semibold rounded-md bg-teal-600 hover:bg-teal-700 text-white flex items-center gap-1 focus-ring">
+          <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+          Invite user
+        </button>
+      </div>
+      <div class="overflow-x-auto">
+      <table class="w-full dense">
+        <thead class="bg-slate-50 dark:bg-zinc-950/50 text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+          <tr>
+            <th class="text-left">User</th>
+            <th class="text-left">Email</th>
+            <th class="text-left">Role</th>
+            <th class="text-left">MFA</th>
+            <th class="text-left">Last seen</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-zinc-800">
+          ${USERS.map(u => {
+            const roleTone = u.role === 'admin' ? 'teal' : u.role === 'biller' ? 'sky' : 'slate';
+            return `
+              <tr class="hover-row">
+                <td class="font-semibold">${esc(u.name)} ${u.pendingInvite ? pill('amber', 'PENDING') : ''}</td>
+                <td class="text-[11px] text-slate-600 dark:text-zinc-300">${esc(u.email)}</td>
+                <td>${pill(roleTone, u.role)}</td>
+                <td>${u.mfa ? pill('emerald', 'Enrolled') : pill('slate', 'Not enrolled')}</td>
+                <td class="text-[11px] text-slate-500 dark:text-zinc-400">${esc(u.lastSeen)}</td>
+                <td class="text-right">
+                  <button class="text-[11px] font-semibold text-teal-700 dark:text-teal-400 hover:underline focus-ring mr-2">Role…</button>
+                  <button class="text-[11px] font-semibold text-red-600 dark:text-red-400 hover:underline focus-ring">Revoke</button>
+                </td>
+              </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+      </div>
+      <div class="mt-3 bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg p-3 text-[11px] text-slate-600 dark:text-zinc-300 flex items-start gap-2">
+        <svg class="w-4 h-4 mt-0.5 shrink-0 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <div>Invitations use SHA-256 + per-record salt, 7-day single-use tokens, copy-link flow (SMTP deferred to PM-11c). Revoking the last admin is blocked server-side.</div>
+      </div>
+    </div>`;
+}
+
+function renderSettingsBranding() {
+  return `
+    <div class="p-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div>
+        <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400 mb-2">Display name</div>
+        <input type="text" value="Meridian Home Health" class="w-full px-3 py-2 rounded-md border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-sm focus-ring" />
+
+        <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400 mb-2 mt-4">Logo URL</div>
+        <input type="text" value="https://cdn.meridianhh.com/logo.svg" class="w-full px-3 py-2 rounded-md border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-sm mono focus-ring" />
+        <div class="text-[11px] text-slate-500 dark:text-zinc-400 mt-1">Validated by <span class="mono">isSafeLogoUrl</span> · must be https, no javascript: scheme, no data URIs.</div>
+
+        <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400 mb-2 mt-4">Primary color</div>
+        <div class="flex items-center gap-2">
+          <input type="text" value="#0d9488" class="w-32 px-3 py-2 rounded-md border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-sm mono focus-ring" />
+          <div class="w-10 h-10 rounded-md border border-slate-200 dark:border-zinc-700" style="background: #0d9488"></div>
+        </div>
+
+        <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400 mb-2 mt-4">Support email</div>
+        <input type="text" value="support@meridianhh.com" class="w-full px-3 py-2 rounded-md border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-sm focus-ring" />
+
+        <button class="mt-4 px-4 py-2 text-sm font-semibold rounded-md bg-teal-600 hover:bg-teal-700 text-white focus-ring">Save branding</button>
+      </div>
+      <div class="bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 rounded-lg p-4">
+        <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400 mb-2">Preview</div>
+        <div class="bg-white dark:bg-zinc-900 rounded-lg border border-slate-200 dark:border-zinc-700 overflow-hidden">
+          <div class="h-14 flex items-center gap-3 px-4 border-b border-slate-200 dark:border-zinc-800" style="background: linear-gradient(to right, #0d9488, #14b8a6)">
+            <div class="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center text-white font-bold">M</div>
+            <div class="text-white font-semibold text-sm">Meridian Home Health</div>
+          </div>
+          <div class="p-4 text-xs text-slate-500 dark:text-zinc-400">Workspace shell renders with tenant branding at request time. Module-scoped memoizer · 5-minute TTL.</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderSettingsAudit() {
+  return `
+    <div class="p-4">
+      <div class="flex items-center gap-2 mb-3">
+        <input placeholder="Search action, user, details…" class="flex-1 px-3 py-2 rounded-md border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-sm focus-ring" />
+        <select class="text-xs bg-slate-100 dark:bg-zinc-800 rounded-md px-2 py-1.5 font-semibold focus-ring">
+          <option>All actions</option>
+          <option>settings.*</option>
+          <option>claim.*</option>
+          <option>appeal.*</option>
+          <option>integration.*</option>
+        </select>
+        <button class="px-3 py-1.5 text-xs font-semibold rounded-md border border-slate-200 dark:border-zinc-700 hover:bg-slate-50 dark:hover:bg-zinc-800 focus-ring">Export CSV</button>
+      </div>
+      <div class="overflow-x-auto">
+      <table class="w-full dense">
+        <thead class="bg-slate-50 dark:bg-zinc-950/50 text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+          <tr>
+            <th class="text-left">Timestamp</th>
+            <th class="text-left">User</th>
+            <th class="text-left">Action</th>
+            <th class="text-left">Details</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 dark:divide-zinc-800">
+          ${AUDIT_LOG.map(a => `
+            <tr class="hover-row">
+              <td class="mono text-[11px] text-slate-500 dark:text-zinc-400">${esc(a.ts)}</td>
+              <td class="text-[11px] font-semibold">${esc(a.user)}</td>
+              <td><span class="mono text-[11px] px-2 py-0.5 rounded ${a.severity === 'warn' ? 'bg-amber-50 dark:bg-amber-900/30 text-amber-800 dark:text-amber-200' : 'bg-slate-100 dark:bg-zinc-800'}">${esc(a.action)}</span></td>
+              <td class="text-[11px] text-slate-600 dark:text-zinc-300">${esc(a.details)}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+      </div>
+      <div class="mt-3 text-[11px] text-slate-500 dark:text-zinc-400">${AUDIT_LOG.length} rows shown · retention 7 years · immutable append-only</div>
+    </div>`;
+}
+
+/* ============================================================
+   SURFACE: APPEALS (PM-8)
+   ============================================================ */
+function renderAppeals() {
+  return `
+    <div class="max-w-[1440px] mx-auto px-6 py-6">
+      <div class="flex items-end justify-between mb-5 flex-wrap gap-3">
+        <div>
+          <h2 class="text-2xl font-bold tracking-tight">Appeals</h2>
+          <p class="text-sm text-slate-500 dark:text-zinc-400 mt-0.5">L1 Redetermination → L2 Reconsideration → L3 ALJ Hearing ladder for every final-denial claim.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button class="px-3 py-1.5 text-xs font-semibold rounded-md bg-teal-600 hover:bg-teal-700 text-white focus-ring flex items-center gap-1">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+            New appeal
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI row -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">In flight</div>
+          <div class="text-xl font-bold mt-0.5">${APPEALS.filter(a => !['approved','voided'].includes(a.state)).length}</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Drafts</div>
+          <div class="text-xl font-bold mt-0.5 text-slate-700 dark:text-zinc-300">${APPEALS.filter(a => a.state === 'drafted').length}</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Approved 30d</div>
+          <div class="text-xl font-bold mt-0.5 text-emerald-700 dark:text-emerald-400">${APPEALS.filter(a => a.state === 'approved').length}</div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800">
+          <div class="text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 font-semibold">Deadline &lt;14d</div>
+          <div class="text-xl font-bold mt-0.5 text-red-700 dark:text-red-400">${APPEALS.filter(a => a.deadline > 0 && a.deadline < 14).length}</div>
+        </div>
+      </div>
+
+      <!-- 8-state machine -->
+      <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl p-4 border border-slate-200 dark:border-zinc-800 mb-4">
+        <div class="text-[10px] uppercase tracking-wider font-semibold text-slate-500 dark:text-zinc-400 mb-3">Appeal state machine · 8 states</div>
+        <div class="flex items-center gap-1 overflow-x-auto flex-wrap">
+          ${['drafted','submitting','submitted','acknowledged','pending_additional_info','approved','denied','voided'].map((s, i, arr) => `
+            <div class="flex items-center gap-1 shrink-0">
+              ${pill(APPEAL_STATE[s].tone, APPEAL_STATE[s].label)}
+              ${i < arr.length - 1 && i < 5 ? '<svg class="w-3 h-3 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>' : ''}
+            </div>`).join('')}
+        </div>
+        <div class="mt-2 text-[11px] text-slate-500 dark:text-zinc-400">Denied → escalate to next level (L1→L2→L3). Voided = admin override. Adapter: <span class="mono font-semibold">manual-log.v1</span> default.</div>
+      </div>
+
+      <!-- Table -->
+      <div class="bg-white dark:bg-zinc-900 rounded-xl border border-slate-200 dark:border-zinc-800 overflow-hidden card-shadow">
+        <table class="w-full dense">
+          <thead class="bg-slate-50 dark:bg-zinc-950/50 text-[10px] uppercase tracking-wider text-slate-500 dark:text-zinc-400 border-b border-slate-200 dark:border-zinc-800">
+            <tr>
+              <th class="text-left">Appeal</th>
+              <th class="text-left">Claim</th>
+              <th class="text-left">Payer</th>
+              <th class="text-left">CARC</th>
+              <th class="text-left">Level</th>
+              <th class="text-right">Billed</th>
+              <th class="text-left">State</th>
+              <th class="text-left">Age</th>
+              <th class="text-left">Deadline</th>
+              <th class="text-left">Adapter</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100 dark:divide-zinc-800">
+            ${APPEALS.map(a => {
+              const st = APPEAL_STATE[a.state];
+              const deadlineTone = a.deadline === 0 ? 'emerald' : a.deadline < 14 ? 'red' : a.deadline < 30 ? 'amber' : 'slate';
+              const deadlineLabel = a.deadline === 0 ? 'closed' : a.deadline + 'd left';
+              return `
+                <tr class="hover-row cursor-pointer">
+                  <td class="mono text-[11px] font-semibold">${esc(a.id)}</td>
+                  <td class="mono text-[11px] text-slate-600 dark:text-zinc-300">${esc(a.claimId)}</td>
+                  <td>${esc(a.payer)}</td>
+                  <td class="mono text-[11px]">${esc(a.carc)}</td>
+                  <td>${pill('teal', 'L' + a.level)}</td>
+                  <td class="text-right mono font-semibold">${fmtUSD(a.billed)}</td>
+                  <td>${pill(st.tone, st.label)}</td>
+                  <td class="mono text-[11px]">${a.age}d</td>
+                  <td>${pill(deadlineTone, deadlineLabel, 'mono')}</td>
+                  <td class="mono text-[10px] text-slate-500">${esc(a.adapter)}</td>
+                </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Template + attachments sample panel -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-4">
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl border border-slate-200 dark:border-zinc-800 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 dark:border-zinc-800 flex items-center justify-between">
+            <div class="font-semibold text-sm">Letter template · medicare-hh-co50-level1</div>
+            <span class="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-900/30 rounded px-2 py-0.5">TS CONFIG</span>
+          </div>
+          <div class="p-4 text-sm space-y-2">
+            <div class="mono text-[11px] bg-slate-50 dark:bg-zinc-950 rounded-lg border border-slate-200 dark:border-zinc-800 p-3 leading-relaxed">
+              <span class="text-slate-400">// src/lib/claims/appeal-templates.ts</span><br>
+              export const MEDICARE_HH_CO50_L1 = {<br>
+              &nbsp;&nbsp;id: 'medicare-hh-co50-level1',<br>
+              &nbsp;&nbsp;subject: 'Redetermination Request — {{claimId}}',<br>
+              &nbsp;&nbsp;body: '...Re: denial of claim {{claimId}} for {{patient}}...',<br>
+              &nbsp;&nbsp;requiredAttachments: ['eob', 'clinical_notes', 'medical_records']<br>
+              }
+            </div>
+          </div>
+        </div>
+        <div class="bg-white dark:bg-zinc-900 card-shadow rounded-xl border border-slate-200 dark:border-zinc-800 overflow-hidden">
+          <div class="px-4 py-3 border-b border-slate-200 dark:border-zinc-800 font-semibold text-sm">Attachment Checklist · AP-031</div>
+          <div class="p-4 space-y-2 text-sm">
+            ${[['EOB','auto-attached','emerald'],['Clinical notes','attached · 4/14 progress note','emerald'],['Medical records','attached · 2 files','emerald'],['Physician attestation','optional — not required for L1','slate']].map(a => `
+              <div class="flex items-center gap-3 p-2 rounded-md ${a[2] === 'emerald' ? 'bg-emerald-50 dark:bg-emerald-900/20' : 'bg-slate-50 dark:bg-zinc-900/60'}">
+                <svg class="w-4 h-4 ${a[2] === 'emerald' ? 'text-emerald-600' : 'text-slate-400'}" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                <div class="flex-1">
+                  <div class="font-semibold">${esc(a[0])}</div>
+                  <div class="text-[11px] text-slate-500 dark:text-zinc-400">${esc(a[1])}</div>
+                </div>
+              </div>`).join('')}
+            <button class="w-full mt-2 px-3 py-2 text-sm font-semibold rounded-md bg-teal-600 hover:bg-teal-700 text-white focus-ring">Submit appeal <span class="kbd ml-1" style="background:transparent;color:white;border-color:rgba(255,255,255,0.3)">s</span></button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+   RENDER DISPATCHER
+   ============================================================ */
+const SURFACE_META = {
+  scrubber:      { title: 'Scrubber',       crumbs: ['Workspace', 'Scrubber'] },
+  claims:        { title: 'Claims',         crumbs: ['Workspace', 'Claims'] },
+  batch:         { title: 'Batch',          crumbs: ['Workspace', 'Batch', 'Session 7f3a'] },
+  dashboard:     { title: 'Dashboard',      crumbs: ['Workspace', 'Dashboard'] },
+  resubmissions: { title: 'Resubmissions',  crumbs: ['Workspace', 'Resubmissions'] },
+  appeals:       { title: 'Appeals',        crumbs: ['Workspace', 'Appeals'] },
+  rules:         { title: 'Rule Library',   crumbs: ['Workspace', 'Rule Library'] },
+  integrations:  { title: 'Integrations',   crumbs: ['Workspace', 'Integrations'] },
+  settings:      { title: 'Settings',       crumbs: ['Workspace', 'Settings'] }
+};
+
+function render() {
+  if (state.role === 'biller') {
+    const surf = NAV.find(n => n.id === state.surface);
+    if (surf && surf.admin) state.surface = 'claims';
+  }
+
+  renderNav();
+  const meta = SURFACE_META[state.surface] || SURFACE_META.scrubber;
+  document.getElementById('page-title').textContent = meta.title;
+  document.getElementById('breadcrumbs').innerHTML = meta.crumbs
+    .map((c, i) => i === meta.crumbs.length - 1
+      ? `<span class="text-slate-700 dark:text-zinc-200 font-medium">${esc(c)}</span>`
+      : `<span>${esc(c)}</span><span class="text-slate-300 dark:text-zinc-600">/</span>`)
+    .join(' ');
+  document.getElementById('role-indicator').textContent = state.role === 'admin' ? 'Admin' : 'Biller';
+
+  const surfaces = document.getElementById('surfaces');
+  const fn = {
+    scrubber: renderScrubber,
+    claims: renderClaims,
+    batch: renderBatch,
+    dashboard: renderDashboard,
+    resubmissions: renderResubmissions,
+    appeals: renderAppeals,
+    rules: renderRules,
+    integrations: renderIntegrations,
+    settings: renderSettings
+  }[state.surface] || renderScrubber;
+  surfaces.innerHTML = fn();
+  wireSurfaceEvents();
+
+  document.getElementById('main-scroll').scrollTop = 0;
+}
+
+/* ============================================================
+   EVENT WIRING
+   ============================================================ */
+function wireSurfaceEvents() {
+  const claimInput = document.getElementById('claim-input');
+  if (claimInput) {
+    const charCount = document.getElementById('char-count');
+    const updateCount = () => charCount.textContent = claimInput.value.length.toLocaleString();
+    claimInput.addEventListener('input', updateCount);
+    updateCount();
+    document.getElementById('load-sample').addEventListener('click', () => {
+      claimInput.value = SAMPLE_CLAIM_837;
+      updateCount();
+    });
+    document.getElementById('analyze-btn').addEventListener('click', analyzeClaim);
+    document.querySelectorAll('.payer-btn').forEach(b => b.addEventListener('click', () => {
+      state.payer = b.dataset.payer;
+      render();
+    }));
+    document.querySelectorAll('.scrub-tab').forEach(t => t.addEventListener('click', () => {
+      document.querySelectorAll('.scrub-tab').forEach(x => { x.classList.remove('active'); x.classList.add('text-slate-600','dark:text-zinc-400'); });
+      t.classList.add('active'); t.classList.remove('text-slate-600','dark:text-zinc-400');
+      ['paste','upload','axxess'].forEach(p => {
+        const el = document.getElementById('scrub-tab-' + p);
+        if (el) el.classList.toggle('hidden', p !== t.dataset.tab);
+      });
+    }));
+    const accept = document.getElementById('accept-all');
+    if (accept) accept.addEventListener('click', () => {
+      state.scrubber.risk = 8;
+      render();
+      showToast('All fixes applied', 'Denial risk -> 8 · ready to submit');
+    });
+  }
+
+  document.querySelectorAll('.row-check').forEach(c => c.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (c.checked) state.claimsSelected.add(c.dataset.id);
+    else state.claimsSelected.delete(c.dataset.id);
+    render();
+  }));
+  const clearSel = document.getElementById('clear-selection');
+  if (clearSel) clearSel.addEventListener('click', () => { state.claimsSelected.clear(); render(); });
+  const selectAll = document.getElementById('select-all');
+  if (selectAll) selectAll.addEventListener('click', (e) => {
+    if (e.target.checked) CLAIMS.forEach(c => state.claimsSelected.add(c.id));
+    else state.claimsSelected.clear();
+    render();
+  });
+  const fs = document.getElementById('filter-status');
+  if (fs) fs.addEventListener('change', (e) => { state.claimsFilter.status = e.target.value; render(); });
+  const fp = document.getElementById('filter-payer');
+  if (fp) fp.addEventListener('change', (e) => { state.claimsFilter.payer = e.target.value; render(); });
+  document.querySelectorAll('.claims-view').forEach(b => b.addEventListener('click', () => {
+    state.claimsView = b.dataset.view;
+    render();
+  }));
+
+  document.querySelectorAll('.batch-row').forEach(b => b.addEventListener('click', () => {
+    state.batchCursor = parseInt(b.dataset.cursor, 10);
+    render();
+  }));
+  const bApp = document.getElementById('batch-approve');
+  if (bApp) bApp.addEventListener('click', () => {
+    const c = BATCH_SESSION.claims[state.batchCursor];
+    if (c && !c.unsupported) {
+      state.batchApproved.add(c.id);
+      state.batchSkipped.delete(c.id);
+      if (state.batchCursor < BATCH_SESSION.total - 1) state.batchCursor++;
+      render();
+    }
+  });
+  const bSkip = document.getElementById('batch-skip');
+  if (bSkip) bSkip.addEventListener('click', () => {
+    const c = BATCH_SESSION.claims[state.batchCursor];
+    if (c) {
+      state.batchSkipped.add(c.id);
+      state.batchApproved.delete(c.id);
+      if (state.batchCursor < BATCH_SESSION.total - 1) state.batchCursor++;
+      render();
+    }
+  });
+  const bNext = document.getElementById('batch-next');
+  if (bNext) bNext.addEventListener('click', () => {
+    if (state.batchCursor < BATCH_SESSION.total - 1) { state.batchCursor++; render(); }
+  });
+  const bPrev = document.getElementById('batch-prev');
+  if (bPrev) bPrev.addEventListener('click', () => {
+    if (state.batchCursor > 0) { state.batchCursor--; render(); }
+  });
+  const bSub = document.getElementById('batch-submit');
+  if (bSub) bSub.addEventListener('click', () => {
+    const approved = state.batchApproved.size;
+    showToast('Session submitted', approved + ' corrections queued for resubmit · undo for 15 min');
+  });
+
+  document.querySelectorAll('.rule-card').forEach(b => b.addEventListener('click', () => {
+    state.ruleDrawerId = b.dataset.rule;
+    render();
+  }));
+  document.querySelectorAll('.ruletab').forEach(b => b.addEventListener('click', () => {
+    state.ruleTab = b.dataset.ruletab;
+    render();
+  }));
+
+  document.querySelectorAll('[data-integration]').forEach(b => b.addEventListener('click', () => {
+    state.integrationDrawerId = b.dataset.integration;
+    render();
+  }));
+  document.querySelectorAll('.inttab').forEach(b => b.addEventListener('click', () => {
+    state.integrationTab = b.dataset.inttab;
+    render();
+  }));
+
+  document.querySelectorAll('.settab').forEach(b => b.addEventListener('click', () => {
+    state.settingsTab = b.dataset.settab;
+    render();
+  }));
+}
+
+async function analyzeClaim() {
+  const input = document.getElementById('claim-input');
+  if (input && !input.value.trim()) {
+    input.value = SAMPLE_CLAIM_837;
+    document.getElementById('char-count').textContent = input.value.length.toLocaleString();
+  }
+  const btn = document.getElementById('analyze-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<svg class="w-4 h-4 spin" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.22-8.56"/></svg> Analyzing…';
+
+  state.scrubber.phase = 'running';
+  const pipe = document.getElementById('pipeline');
+  if (pipe) pipe.classList.remove('hidden');
+
+  const steps = ['parse', 'fill', 'validate', 'score'];
+  for (const s of steps) {
+    setPipelineStep(s, 'active');
+    await new Promise(r => setTimeout(r, 550));
+    setPipelineStep(s, 'done');
+  }
+
+  state.scrubber.phase = 'done';
+  const findings = getScrubberFindings();
+  state.scrubber.risk = Math.min(findings.reduce((a, f) => a + f.risk, 0), 97);
+  render();
+}
+
+function setPipelineStep(name, st) {
+  const row = document.querySelector('[data-step="' + name + '"]');
+  if (!row) return;
+  const dot = row.querySelector('.step-dot');
+  const status = row.querySelector('.status');
+  dot.classList.remove('done', 'active');
+  if (st === 'active') {
+    dot.classList.add('active');
+    status.textContent = 'running…';
+    status.className = 'text-[11px] text-emerald-700 dark:text-emerald-400 mono status font-semibold';
+  }
+  if (st === 'done') {
+    dot.classList.add('done');
+    dot.innerHTML = '<svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>';
+    status.textContent = 'ok';
+    status.className = 'text-[11px] text-emerald-700 dark:text-emerald-400 mono status font-semibold';
+  }
+}
+
+function showToast(title, body) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-title').textContent = title;
+  document.getElementById('toast-body').textContent = body;
+  t.classList.remove('translate-y-24', 'opacity-0');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.add('translate-y-24', 'opacity-0'), 4200);
+}
+
+/* Role switcher */
+document.querySelectorAll('.role-btn').forEach(b => b.addEventListener('click', () => {
+  state.role = b.dataset.role;
+  document.querySelectorAll('.role-btn').forEach(x => {
+    const active = x.dataset.role === state.role;
+    x.className = 'role-btn flex-1 px-2 py-1 rounded font-semibold focus-ring ' + (active ? 'bg-teal-50 dark:bg-teal-900/30 text-teal-800 dark:text-teal-200 border border-teal-200 dark:border-teal-800' : 'text-slate-600 dark:text-zinc-400 border border-slate-200 dark:border-zinc-700');
+  });
+  render();
+}));
+
+/* Theme toggle */
+document.getElementById('theme-toggle').addEventListener('click', () => {
+  state.theme = state.theme === 'light' ? 'dark' : 'light';
+  applyTheme();
+});
+function applyTheme() {
+  document.documentElement.classList.toggle('dark', state.theme === 'dark');
+  document.getElementById('theme-sun').classList.toggle('hidden', state.theme === 'light');
+  document.getElementById('theme-moon').classList.toggle('hidden', state.theme === 'dark');
+  try { localStorage.setItem('aegis-theme', state.theme); } catch(e) {}
+}
+
+/* Command palette */
+function openCmdk() {
+  state.cmdkOpen = true;
+  const ov = document.getElementById('cmdk-overlay');
+  ov.classList.remove('hidden');
+  ov.classList.add('flex');
+  const input = document.getElementById('cmdk-input');
+  input.value = '';
+  input.focus();
+  renderCmdkResults('');
+}
+function closeCmdk() {
+  state.cmdkOpen = false;
+  const ov = document.getElementById('cmdk-overlay');
+  ov.classList.add('hidden');
+  ov.classList.remove('flex');
+}
+function renderCmdkResults(q) {
+  const results = [];
+  NAV.forEach(n => {
+    if (state.role === 'biller' && n.admin) return;
+    if (!q || n.label.toLowerCase().includes(q.toLowerCase()) || n.prd.toLowerCase().includes(q.toLowerCase())) {
+      results.push({ type: 'surface', id: n.id, label: 'Jump to ' + n.label, hint: n.prd, shortcut: n.shortcut });
+    }
+  });
+  CLAIMS.forEach(c => {
+    if (q && (c.id.toLowerCase().includes(q.toLowerCase()) || c.patient.toLowerCase().includes(q.toLowerCase()))) {
+      results.push({ type: 'claim', id: c.id, label: c.id + ' · ' + c.patient, hint: c.carc + ' · ' + PAYERS[c.payer].label });
+    }
+  });
+  const el = document.getElementById('cmdk-results');
+  if (!results.length) {
+    el.innerHTML = '<div class="text-sm text-slate-500 p-4 text-center">No results.</div>';
+    return;
+  }
+  el.innerHTML = results.slice(0, 12).map((r, i) => `
+    <button class="cmdk-item w-full text-left px-3 py-2 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-between focus-ring ${i === 0 ? 'bg-slate-100 dark:bg-zinc-800' : ''}" data-cmdk-type="${r.type}" data-cmdk-id="${r.id}">
+      <div>
+        <div class="font-medium">${esc(r.label)}</div>
+        <div class="text-[11px] text-slate-500 dark:text-zinc-400">${esc(r.hint)}</div>
+      </div>
+      ${r.shortcut ? '<span class="kbd">' + esc(r.shortcut) + '</span>' : ''}
+    </button>`).join('');
+  el.querySelectorAll('.cmdk-item').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.cmdkType === 'surface') go(b.dataset.cmdkId);
+    closeCmdk();
+  }));
+}
+document.getElementById('cmdk-btn').addEventListener('click', openCmdk);
+document.getElementById('cmdk-input').addEventListener('input', (e) => renderCmdkResults(e.target.value));
+document.getElementById('cmdk-overlay').addEventListener('click', (e) => {
+  if (e.target.id === 'cmdk-overlay') closeCmdk();
+});
+
+/* Keyboard */
+let shortcutBuffer = '';
+let shortcutTimer = null;
+document.addEventListener('keydown', (e) => {
+  const inInput = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+
+  if (e.key === 'Escape') {
+    if (state.cmdkOpen) closeCmdk();
+    return;
+  }
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    openCmdk();
+    return;
+  }
+  if (inInput) return;
+
+  if (e.key.toLowerCase() === 'g') {
+    shortcutBuffer = 'g';
+    clearTimeout(shortcutTimer);
+    shortcutTimer = setTimeout(() => shortcutBuffer = '', 1200);
+    return;
+  }
+  if (shortcutBuffer === 'g') {
+    const map = { s: 'scrubber', c: 'claims', b: 'batch', d: 'dashboard', r: 'resubmissions', a: 'appeals', l: 'rules', i: 'integrations', ',': 'settings' };
+    const dest = map[e.key.toLowerCase()];
+    if (dest) {
+      e.preventDefault();
+      go(dest);
+    }
+    shortcutBuffer = '';
+    return;
+  }
+
+  if (state.surface === 'batch') {
+    if (e.key === 'a') { const b = document.getElementById('batch-approve'); if (b) b.click(); }
+    if (e.key === 's') { const b = document.getElementById('batch-skip'); if (b) b.click(); }
+    if (e.key === 'j') { const b = document.getElementById('batch-next'); if (b) b.click(); }
+    if (e.key === 'k') { const b = document.getElementById('batch-prev'); if (b) b.click(); }
+  }
+
+  if (e.key === '?' && e.shiftKey) {
+    showToast('Keyboard shortcuts', 'g+letter to navigate · Cmd-K for palette · j/k to move · a/s/e for batch actions');
+  }
+});
+
+/* Boot */
+try {
+  const saved = localStorage.getItem('aegis-theme');
+  if (saved === 'dark') state.theme = 'dark';
+} catch(e) {}
+applyTheme();
+render();
+</script>
+</body>
+</html>
